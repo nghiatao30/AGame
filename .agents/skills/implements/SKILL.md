@@ -1,6 +1,6 @@
 ---
 name: implements
-description: Use when creating or organizing Unity C# scripts in this repository. Place reusable systems in Zelda's Book and game-specific features in the game script folder.
+description: Use before every implementation request in this repository, including new features, changes to existing behavior, bug fixes, and refactors. Apply the Unity script placement rules whenever creating or organizing scripts.
 ---
 
 # Script placement
