@@ -1,0 +1,1331 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Camera &amp; Movement • Gameplay Engineering Field Guide</title>
+<style>
+:root{--ink:#182733;--sub:#546571;--paper:#f8f8f4;--line:#d9deda;--dark:#10252e;--accent:#ac411c;--mint:#83e1cb;--orange:#ffaf77;--mono:Consolas,"Courier New",monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.62 "Segoe UI",Arial,sans-serif}
+button,select,input{font:inherit;color:inherit;accent-color:#137569}
+button,select{cursor:pointer;border:1px solid #bfcac7;border-radius:6px;padding:6px 13px;background:white;font-size:14px;font-weight:600}
+button:hover,select:hover{border-color:#197363;color:#13665a}
+:focus-visible{outline:3px solid #ec9436;outline-offset:3px}
+a{color:#086d65;text-underline-offset:3px}
+aside{background:var(--dark);color:#e2efef;width:268px;position:fixed;inset:0 auto 0 0;overflow:auto;padding:26px 16px;scrollbar-width:thin;scrollbar-color:#46616a transparent}
+.brand{display:flex;align-items:center;gap:13px;font-size:19px;line-height:1.2;font-weight:650;padding:0 8px 24px;border-bottom:1px solid #344952}
+.brand small,.cap,.group,.index,figcaption,footer small{font: bold 11px/1.5 var(--mono);text-transform:uppercase;letter-spacing:1.35px}
+.brand small{display:block;color:#9cc1c2;margin-top:6px;letter-spacing:1px}
+.group{color:#96b2b7;margin:22px 12px 7px}
+[role=tab]{display:flex;text-decoration:none;color:#d5e1e3;gap:12px;align-items:center;padding:9px 12px;border-radius:6px;font-size:14px;line-height:1.4;margin-bottom:2px}
+[role=tab] span{font:12px var(--mono);color:#93acb2}
+[role=tab]:hover{background:#213c46}
+[role=tab][aria-selected=true]{background:#294850;color:#fff;box-shadow:inset 3px 0 var(--orange);font-weight:600}
+[aria-selected=true] span{color:var(--orange)}
+main{margin-left:268px;padding:0 clamp(22px,5vw,90px) 45px}
+header,article,footer{max-width:1050px;margin:auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:19px 0;border-bottom:1px solid var(--line);color:var(--sub);font-size:14px}
+header .cap{color:#41655e}
+header button{background:transparent}
+article{padding-top:36px;scroll-margin-top:220px}
+@media(min-width:861px) and (max-height:940px){.group{margin-top:15px}[role=tab]{padding:7px 12px}}
+.index{color:var(--accent);font-size:12px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,4vw,56px);line-height:1.1;letter-spacing:-.045em;margin:10px 0 15px;font-weight:680}
+h2{font-size:25px;letter-spacing:-.025em;line-height:1.25;margin:36px 0 12px}
+h3{font-size:18px;margin:23px 0 5px}
+p{max-width:82ch;margin:10px 0}
+.lead{font-size:19px;color:#455b67;line-height:1.55;max-width:76ch;margin-bottom:24px}
+figure{margin:22px 0;background-color:#112b36;background-image:radial-gradient(#274450 .8px,transparent .9px);background-size:16px 16px;color:#f5fffd;border-radius:12px;overflow:hidden;break-inside:avoid}
+figcaption{display:flex;align-items:center;justify-content:space-between;background:#102630;padding:13px 21px;color:#cee3e5;border-bottom:1px solid #35505b;gap:12px}
+figcaption span{color:var(--mint)}
+.scroll{overflow:auto;scrollbar-width:thin}
+figure svg{display:block;width:100%;min-width:680px;max-width:980px;margin:auto;font-family:"Segoe UI",Arial,sans-serif}
+.legend{color:#c6dbdf;font-size:14px;line-height:1.5;padding:13px 21px 16px;background:#102630}
+.legend b{color:var(--orange)}
+.note{padding:14px 20px;border-left:3px solid #cc6739;background:#f6ede1;margin:22px 0;break-inside:avoid}
+.note .cap{color:#98411a;display:block;margin-bottom:4px}
+.box{border:1px solid var(--line);background:white;padding:18px 21px;border-radius:10px;margin:18px 0;break-inside:avoid}
+.box h3{margin-top:0}
+.box p:last-child{margin-bottom:0}
+.box label{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:15px}
+input[type=checkbox]{width:18px;height:18px}
+output{color:#066957;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px;margin:18px 0}
+.grid .box{margin:0}
+.table{border:1px solid var(--line);border-radius:9px;margin:16px 0;background:white}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:11px 15px}
+th{background:#e6eeeb;color:#234e4a;font-size:14px}
+td{border-top:1px solid #e1e5e1}
+td:first-child{font-weight:600}
+tbody tr:hover{background:#f5faf8}
+details{margin:14px 0;border:1px solid #b8cbc8;background:white;border-radius:8px;overflow:hidden}
+summary{cursor:pointer;display:flex;align-items:center;gap:12px;padding:13px 16px;font-weight:600;font-size:15px}
+summary:focus-visible{outline-offset:-4px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";margin-left:auto;font-size:18px}
+details[open] summary:after{content:"−"}
+summary .cap{color:#126354;background:#e2f2eb;padding:3px 7px;border-radius:4px;white-space:nowrap}
+pre{margin:0;overflow:auto;padding:18px 20px;color:#e4f2fa;background:#122531;font:14px/1.65 var(--mono);tab-size:4}
+pre i{color:#93b3ba;font-style:normal}pre b{color:#ffb589;font-weight:normal}
+.codebar{border-top:1px solid #314753;color:#b7cdd5;background:#122531;padding:10px 16px;font-size:13px}
+.codebar button{background:#213e4c;color:#e5f6f8;border-color:#4b676f}
+li{margin:6px 0}
+ol,ul{padding-left:23px}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:20px}
+footer a{font-weight:600;text-decoration:none}
+footer small{color:#56686f}
+#mobile{display:none}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button[aria-pressed=true]{background:#116b60;color:white;border-color:#116b60}
+.source{display:block;padding:17px 0;border-bottom:1px solid var(--line)}
+.source strong{display:block;font-size:18px}
+.source p{margin:4px 0}
+.source .cap{color:var(--accent)}
+@media(max-width:860px){
+aside{position:static;width:auto;padding:16px 20px}
+.brand{padding:0 0 15px;border:none;font-size:17px}
+.brand svg{width:34px;height:34px}
+#mobile{display:block;width:100%;background:#1c3944;color:white;border-color:#506972;font-size:16px}
+nav{display:none}
+main{margin:0;padding:0 18px 30px}
+header{padding:12px 0}header .cap{display:none}
+article{padding-top:24px}.lead{font-size:17px}
+th,td{padding:9px 11px}
+.table table{min-width:490px}
+footer small{display:none}
+figure .scroll:after{content:"Scroll sideways to explore →";font:12px var(--mono);color:#b7cdd5;display:block;padding:0 12px 10px}
+}
+@media(min-width:720px){figure .scroll:after{display:none}}
+@media print{
+aside,header,footer,.codebar,.controls,figure .scroll:after{display:none!important}
+article[hidden]{display:block!important}
+article{break-before:page}article:first-of-type{break-before:auto}
+main{margin:0;padding:0}
+body{font-size:11pt;background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+h1{font-size:25pt}h2,h3{break-after:avoid}
+.scroll{overflow:visible}figure svg,.table table{min-width:0}
+td,th{font-size:10pt;padding:5px}tr{break-inside:avoid}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:9pt}
+.source a:after{content:"  " attr(href);display:block;font:9pt var(--mono);overflow-wrap:anywhere}
+}
+#scope-demo .controls{padding:16px 20px 0}
+#scope-demo button{color:#cee3e5;background:#1b3946;border-color:#52727e}
+#scope-demo button[aria-pressed=true]{color:#102630;background:var(--mint)}
+.scope-tree{padding:17px 20px 22px}
+.scope-tree>div{display:grid;grid-template-columns:98px 1fr auto;align-items:center;gap:12px;border:1px solid #52727e;background:#1b3946;border-radius:7px;margin-left:calc(5% * var(--level));padding:12px 16px;position:relative}
+.scope-tree>div+div{margin-top:13px}
+.scope-tree>div+div:before{content:"";position:absolute;bottom:100%;left:24px;height:14px;border-left:2px solid #91b7c3}
+.scope-tree span{font-size:14px;color:#d5e4e9}
+.scope-tree b{font:700 13px var(--mono);color:var(--mint)}
+.scope-tree .replace{background:#493831;border-color:#f7a46b}
+.scope-tree .replace b{color:#ffc69b}
+@media(max-width:620px){
+.scope-tree{padding:16px 12px}
+.scope-tree>div{grid-template-columns:1fr auto;gap:4px;padding:10px}
+.scope-tree span{grid-row:2;grid-column:1/-1}
+#scope-demo .controls{padding:14px 12px 0}
+#scope-demo button{font-size:13px;padding:6px 9px}
+}
+</style></head><body>
+<aside><div class="brand"><svg width="42" height="42" viewBox="0 0 44 44" aria-hidden="true"><path d="M2 13V3H12M32 3H42V13M42 31V41H32M12 41H2V31" fill="none" stroke="#83e1cb" stroke-width="2.4"/>
+<path d="M8 29L22 9L36 29L22 23Z" fill="#ffaf77"/>
+<path d="M11 34L22 29L33 34" fill="none" stroke="#fff" stroke-width="2"/>
+</svg>
+<div>Camera &amp; Movement<small>Engineering field guide</small></div>
+</div>
+<select aria-label="Choose a chapter" id="mobile"></select><nav role="tablist" aria-label="Chapters" aria-orientation="vertical"><div role="presentation" class="group">Foundations</div>
+<a role="tab" id="tab-overview" aria-controls="overview" href="#overview"><span>01</span>System architecture</a><a role="tab" id="tab-patterns" aria-controls="patterns" href="#patterns"><span>02</span>Design patterns</a><div role="presentation" class="group">Camera & locomotion</div>
+<a role="tab" id="tab-camera" aria-controls="camera" href="#camera"><span>03</span>Camera system</a><a role="tab" id="tab-movement" aria-controls="movement" href="#movement"><span>04</span>Movement system</a><a role="tab" id="tab-states" aria-controls="states" href="#states"><span>05</span>State machines</a><a role="tab" id="tab-strategies" aria-controls="strategies" href="#strategies"><span>06</span>Movement strategies</a><a role="tab" id="tab-motor" aria-controls="motor" href="#motor"><span>07</span>Character motor</a><div role="presentation" class="group">Animation</div>
+<a role="tab" id="tab-animation" aria-controls="animation" href="#animation"><span>08</span>Animation architecture</a><a role="tab" id="tab-matching" aria-controls="matching" href="#matching"><span>09</span>Motion matching</a><div role="presentation" class="group">Integration</div>
+<a role="tab" id="tab-integration" aria-controls="integration" href="#integration"><span>10</span>Camera & movement</a><a role="tab" id="tab-aim" aria-controls="aim" href="#aim"><span>11</span>Aiming walkthrough</a><a role="tab" id="tab-debug" aria-controls="debug" href="#debug"><span>12</span>Debugging tools</a><div role="presentation" class="group">Production</div>
+<a role="tab" id="tab-unity" aria-controls="unity" href="#unity"><span>13</span>Unity roadmap</a><a role="tab" id="tab-vcontainer" aria-controls="vcontainer" href="#vcontainer"><span>14</span>VContainer</a><a role="tab" id="tab-sources" aria-controls="sources" href="#sources"><span>15</span>Reference material</a><a role="tab" id="tab-summary" aria-controls="summary" href="#summary"><span>16</span>Key decisions</a></nav>
+</aside>
+<main><header><span class="cap">Gameplay engineering &nbsp; / &nbsp; Third person</span><div class="controls"><button id="expand">Show all code</button><button id="print">Print guide</button></div>
+</header>
+<article role="tabpanel" aria-labelledby="tab-overview" tabindex="0" id="overview"><div class="index">01 / 16 &nbsp; · &nbsp; Foundations</div>
+<h1>Gameplay architecture</h1><p class="lead">When the player presses Aim mid-sprint, movement, animation and framing change together. Give each system a clear decision to make and one result to publish.</p>
+<figure><figcaption>From player input to the rendered frame<span>Fig. 01</span></figcaption><div class="scroll"><svg role="img" aria-label="From player input to the rendered frame. Input produces player intent for the controller and camera. The controller coordinates abilities, interaction, combat and movement. Animation proposes motion to the motor. The motor publishes resolved motion to the camera." viewBox="0 0 860 338"><defs><marker id="m1" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<path d="M158 50H211" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M370 50H424" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M292 71V90H744V224" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M504 71V113H119V138" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M309 113V138" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M504 71V138" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M580 50H668" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M119 181V246H231" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M309 181V224" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M427 159H410V210H345V224" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M385 246H427" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M309 268V291" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M581 246H667" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M744 268V291" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<path d="M504 181V224" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m1)"/>
+<rect x="14" y="29" width="144" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="86" y="55" fill="#a1f3db" font-size="15" font-weight="600">Input</text>
+<rect x="214" y="29" width="156" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="292" y="55" fill="#a1f3db" font-size="15" font-weight="600">Player intent</text>
+<rect x="426" y="29" width="156" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="504" y="55" fill="#f4fafa" font-size="15" font-weight="600">Controller</text>
+<rect x="669" y="29" width="150" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="744" y="55" fill="#f4fafa" font-size="15" font-weight="600">Abilities</text>
+<rect x="43" y="139" width="152" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="119" y="165" fill="#f4fafa" font-size="15" font-weight="600">Interaction</text>
+<rect x="233" y="139" width="152" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="309" y="165" fill="#f4fafa" font-size="15" font-weight="600">Combat</text>
+<rect x="428" y="139" width="152" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="504" y="165" fill="#f4fafa" font-size="15" font-weight="600">Movement</text>
+<rect x="233" y="225" width="152" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="309" y="251" fill="#f4fafa" font-size="15" font-weight="600">Animation</text>
+<rect x="428" y="225" width="152" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="504" y="251" fill="#ffc69b" font-size="15" font-weight="600">Motor</text>
+<rect x="668" y="225" width="152" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="744" y="251" fill="#ffc69b" font-size="15" font-weight="600">Camera</text>
+<text text-anchor="middle" x="309" y="313" fill="#f4fafa" font-size="14" font-weight="600">Pose</text>
+<text text-anchor="middle" x="744" y="313" fill="#f4fafa" font-size="14" font-weight="600">Rendered view</text>
+<text text-anchor="middle" x="589" y="210" fill="#a2c4cf" font-size="12" font-weight="600">Motion plan</text>
+</svg>
+</div>
+<div class="legend"><b>Orange modules own transforms.</b> The motor resolves physical motion. The camera frames the resulting position. The arrows show selected dependencies, including the flow of data through animation.</div>
+</figure>
+<div class="note"><span class="cap">How to read this guide</span>This guide proposes a Unity architecture. Studio talks document specific techniques. The diagrams, example priorities, tuning values and C# sketches are our own design choices. Chapter 15 collects the original sources.</div>
+<h2>Who owns each decision?</h2>
+<div class="table scroll"><table><thead><tr><th>System</th><th>Responsibility</th></tr>
+</thead><tbody><tr><td>Input</td><td>Read devices, remap controls and buffer short-lived commands.</td></tr>
+<tr><td>Character controller</td><td>Interpret intent in the current gameplay context.</td></tr>
+<tr><td>Movement</td><td>Choose gait, desired velocity and facing.</td></tr>
+<tr><td>Character motor</td><td>Resolve displacement, collisions and the final physical position.</td></tr>
+<tr><td>Animation</td><td>Select poses, blend clips, apply inverse kinematics (IK) and propose root motion.</td></tr>
+<tr><td>Camera</td><td>Select framing, blend transitions, resolve obstructions and publish the final view.</td></tr>
+<tr><td>Combat</td><td>Select targets, execute attacks, apply damage and reactions.</td></tr>
+<tr><td>Abilities</td><td>Determine which actions the character can start or maintain.</td></tr>
+<tr><td>Interaction</td><td>Coordinate doors, pickups and environmental actions.</td></tr>
+<tr><td>Traversal</td><td>Validate vaults, climbs, jumps and narrow passages.</td></tr>
+<tr><td>Cinematics</td><td>Direct authored sequences and request camera control.</td></tr>
+<tr><td>AI</td><td>Perceive the world, make decisions and plan navigation.</td></tr>
+<tr><td>World</td><td>Stream content, preserve state and report environmental changes.</td></tr>
+</tbody></table>
+</div>
+<p>Combat can request a close-up. Animation can propose a lunge. Each request still passes through the system responsible for the final transform. This gives teams a common place to investigate conflicting behavior.</p>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-patterns" tabindex="0" id="patterns"><div class="index">02 / 16 &nbsp; · &nbsp; Foundations</div>
+<h1>Patterns by problem</h1><p class="lead">Choose the pattern that resolves a specific conflict. Start with the movement rules and camera behaviors that actually vary.</p>
+<div class="table scroll"><table><thead><tr><th>Pattern</th><th>Where it earns its place</th><th>Priority</th></tr>
+</thead><tbody><tr><td>Composition</td><td>Build a character from movement, weapons and interaction capabilities.</td><td>Core</td></tr>
+<tr><td>Hierarchical state machine</td><td>Share ground checks across walking and stopping.</td><td>Core</td></tr>
+<tr><td>Strategy</td><td>Swap free movement for strafing or change the active camera rig.</td><td>Core</td></tr>
+<tr><td>Command</td><td>Buffer a dodge until a recovery window ends. Expire stale input.</td><td>Core</td></tr>
+<tr><td>Observer</td><td>Notify audio and camera when the motor reports a landing.</td><td>Core</td></tr>
+<tr><td>Data-driven design</td><td>Tune gait speeds and camera offsets in shared profiles.</td><td>Core</td></tr>
+<tr><td>Pipeline</td><td>Order view blending, collision checks and effects explicitly.</td><td>Core</td></tr>
+<tr><td>Priority arbitration</td><td>Choose between simultaneous aim, lock-on and cinematic requests.</td><td>Core</td></tr>
+<tr><td>Context / blackboard</td><td>Expose a snapshot of relevant target, ground and action data.</td><td>High</td></tr>
+<tr><td>State stack</td><td>Resume a paused state after a strictly nested interruption.</td><td>High</td></tr>
+<tr><td>Decorator</td><td>Add recoil or sway to a pose without changing each rig.</td><td>High</td></tr>
+<tr><td>Composite</td><td>Evaluate a group of camera influences as a single contribution.</td><td>High</td></tr>
+<tr><td>Dependency injection</td><td>Use <a href="#vcontainer">VContainer</a> to supply a live ground probe. Pass a fake probe directly in tests.</td><td>Core</td></tr>
+<tr><td>Object pool</td><td>Reuse frequent, short-lived effects when profiling shows allocation costs.</td><td>Situational</td></tr>
+<tr><td>ECS / data-oriented design</td><td>Batch large collections of similarly processed entities.</td><td>Situational</td></tr>
+</tbody></table>
+</div>
+<h2>A stack or a priority list?</h2>
+<p>An inventory overlay can push a pause state and pop it on exit. Camera requests can end out of order. If the locked enemy dies while aiming, the director must discard that request immediately. Otherwise releasing aim can restore a dead target.</p>
+<div class="note"><span class="cap">Design note</span>Use direct calls for required, ordered decisions. Use events for optional reactions. A landing sound can miss a notification without compromising the simulation. A collision check cannot.</div>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-camera" tabindex="0" id="camera"><div class="index">03 / 16 &nbsp; · &nbsp; Camera & locomotion</div>
+<h1>The camera system</h1><p class="lead">The director decides which shot matters. Rigs propose poses, the blender handles transitions, and the final checks protect the player’s view.</p>
+<p>The <a href="#vcontainer">player scope</a> supplies rigs, collision checks and the camera output. The director decides which requests win at runtime.</p>
+<figure><figcaption>Camera evaluation pipeline<span>Fig. 02</span></figcaption><div class="scroll"><svg role="img" aria-label="Camera evaluation pipeline. Gameplay requests reach the director. Exploration, combat, aim or lock-on, traversal and cinematic rigs blend before framing, collision, effects, safety and the final pose." viewBox="0 0 860 332"><defs><marker id="m2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<path d="M236 48H341" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M519 48H622" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M710 69V92H86V114" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M258 92V114" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M430 92V114" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M602 92V114" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M710 92H774V114" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M86 157V182H430V201" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M258 157V182" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M430 157V201" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M602 157V182" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M774 157V182H430V201" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M430 243V258H86V269" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M155 290H188" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M327 290H360" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M499 290H532" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<path d="M671 290H704" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m2)"/>
+<rect x="56" y="27" width="180" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="146" y="53" fill="#a1f3db" font-size="15" font-weight="600">Gameplay</text>
+<rect x="342" y="27" width="176" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="430" y="53" fill="#f4fafa" font-size="15" font-weight="600">Requests</text>
+<rect x="623" y="27" width="174" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="710" y="53" fill="#ffc69b" font-size="15" font-weight="600">Director</text>
+<rect x="8" y="115" width="156" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="86" y="141" fill="#f4fafa" font-size="15" font-weight="600">Exploration</text>
+<rect x="180" y="115" width="156" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="258" y="141" fill="#f4fafa" font-size="15" font-weight="600">Combat</text>
+<rect x="352" y="115" width="156" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="430" y="141" fill="#f4fafa" font-size="15" font-weight="600">Aim / Lock-on</text>
+<rect x="524" y="115" width="156" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="602" y="141" fill="#f4fafa" font-size="15" font-weight="600">Traversal</text>
+<rect x="696" y="115" width="156" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="774" y="141" fill="#f4fafa" font-size="15" font-weight="600">Cinematic</text>
+<rect x="333" y="201" width="194" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="430" y="227" fill="#a1f3db" font-size="15" font-weight="600">Blend active rigs</text>
+<rect x="18" y="269" width="136" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="86" y="295" fill="#f4fafa" font-size="15" font-weight="600">Framing</text>
+<rect x="190" y="269" width="136" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="258" y="295" fill="#f4fafa" font-size="15" font-weight="600">Collision</text>
+<rect x="362" y="269" width="136" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="430" y="295" fill="#f4fafa" font-size="15" font-weight="600">Effects</text>
+<rect x="534" y="269" width="136" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="602" y="295" fill="#f4fafa" font-size="15" font-weight="600">Safety check</text>
+<rect x="706" y="269" width="136" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="774" y="295" fill="#ffc69b" font-size="15" font-weight="600">Final pose</text>
+</svg>
+</div>
+<div class="legend">Only active rigs need evaluation. During a transition the outgoing and incoming rigs may both contribute. Mounted travel can supply another rig.</div>
+</figure>
+<h2>Lessons from Santa Monica Studio</h2>
+<p>Phil Wilkins describes four concerns in the original God of War trilogy. Selection filters candidates. Blending combines them. Dynamics calculates the camera’s position and orientation. Targeting determines what to look at. Player state, scripts and priority all affect selection. <a href="https://media.gdcvault.com/gdc2011/slides/Phil_Wilkins_IteratingDynamicCamera.pdf" target="_blank" rel="noopener">Iterating on a Dynamic Camera System ↗</a></p>
+<p>The later combat talk explains how players can aim away from a retained lock-on target and return to it afterward. Close framing also makes off-screen threats harder to read. Optional lock-on and recentering help players who find constant stick adjustment difficult. <a href="https://media.gdcvault.com/gdc2023/Slides/Breaking%2BBarriers%2BCombat_Oliver_Adam.pdf" target="_blank" rel="noopener">Breaking Barriers in Combat ↗</a></p>
+<p>For a modern engine example, Epic separates reusable rigs from director logic and transitions. <a href="https://dev.epicgames.com/documentation/unreal-engine/gameplay-camera-system-overview?lang=en-US" target="_blank" rel="noopener">Gameplay Camera System Overview ↗</a></p>
+<details><summary><span class="cap">Layout</span>Camera module layout</summary><pre><code>Camera/
+  Core/       CameraSystem, CameraDirector, CameraContext,
+              CameraPose, CameraRequest
+  Rigs/       ExplorationCamera, CombatCamera, AimCamera,
+              LockOnCamera, TraversalCamera, MountedCamera,
+              CinematicCamera
+  Blending/   CameraBlender, CameraTransition, BlendProfile
+  Solvers/    CameraCollisionSolver, CameraOcclusionSolver,
+              CameraFramingSolver, CameraTargetSolver
+  Modifiers/  CameraShake, CameraRecoil, CameraSway,
+              CameraImpulse, CameraFovModifier
+  Data/       CameraProfile, CameraBlendProfile, CameraShakeProfile</code></pre><div class="row codebar"><span>Suggested module layout</span><button class="copy">Copy</button></div>
+</details>
+<h2>01  ·  Resolve competing requests</h2>
+<p>Try enabling a cinematic while aiming. Release aim first, then end the cinematic. The highest remaining valid request wins. Exploration stays available as the fallback.</p>
+<div class="box"><h3>Camera director simulator</h3><div id="requests" class="controls"></div>
+<p>Active shot &nbsp; <output id="winner" aria-live="polite"></output></p>
+<button id="reset">Reset requests</button></div>
+<details><summary><span class="cap">C#</span>Request and release an aiming shot</summary><pre><code><i>// Acquire once when the action starts.</i>
+CameraHandle aimHandle = cameraDirector.Request(
+    CameraMode.Aiming, priority: 40);
+
+<i>// Keep this handle for the lifetime of the action.</i>
+<i>// Release on exit, cancellation or owner teardown.</i>
+aimHandle.Dispose();</code></pre><div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div>
+</details>
+<p>A typical sequence runs from exploration into combat, then lock-on and aiming. Release aim to resume lock-on. If the enemy dies, invalidate the lock. Combat remains until the encounter ends. Use a consistent tie-break rule if priorities match.</p>
+<h2>02  ·  Evaluate a rig</h2>
+<p>An exploration rig orbits a stable pivot. A lock-on rig uses both player and enemy positions to adjust its framing. Each returns a proposed pose. The camera system alone writes the transform.</p>
+<details><summary><span class="cap">C#</span>Rig interface, pose and two strategies</summary><pre><code><b>public</b> <b>struct</b> CameraPose
+{
+    <b>public</b> Vector3 Position;
+    <b>public</b> Quaternion Rotation;
+    <b>public</b> <b>float</b> FieldOfView;
+}
+
+<b>public</b> <b>interface</b> ICameraRig
+{
+    CameraPose Evaluate(<b>in</b> CameraContext context, <b>float</b> deltaTime);
+}
+
+<b>public</b> <b>class</b> ExplorationCamera : ICameraRig
+{
+    <b>public</b> CameraPose Evaluate(<b>in</b> CameraContext context, <b>float</b> deltaTime)
+    {
+        <i>// Orbit the stable pivot and follow the player.</i>
+        <b>return</b> SolveOrbit(context, deltaTime);
+    }
+}
+
+<b>public</b> <b>class</b> LockOnCamera : ICameraRig
+{
+    <b>public</b> CameraPose Evaluate(<b>in</b> CameraContext context, <b>float</b> deltaTime)
+    {
+        <i>// Adjust distance to keep the player and target in frame.</i>
+        <b>return</b> FramePair(context, deltaTime);
+    }
+}</code></pre><div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div>
+</details>
+<h2>03  ·  Tune a profile</h2>
+<div class="table scroll"><table><thead><tr><th>Parameter</th><th>Exploration</th><th>Combat</th><th>Aiming</th><th>Sprint</th></tr>
+</thead><tbody><tr><td>Distance</td><td>3.5 m</td><td>4.0 m</td><td>1.8 m</td><td>4.2 m</td></tr>
+<tr><td>Height</td><td>1.6 m</td><td>1.7 m</td><td>1.55 m</td><td>1.6 m</td></tr>
+<tr><td>Shoulder offset</td><td>0.4 m</td><td>0.5 m</td><td>0.65 m</td><td>0.3 m</td></tr>
+<tr><td>Vertical FOV</td><td>60°</td><td>65°</td><td>42°</td><td>70°</td></tr>
+<tr><td>Blend duration</td><td>0.40 s</td><td>0.30 s</td><td>0.20 s</td><td>0.45 s</td></tr>
+</tbody></table>
+</div>
+<details><summary><span class="cap">C#</span>Camera profile asset</summary><pre><code>[CreateAssetMenu(menuName = "Game/Camera/Profile")]
+<b>public</b> <b>class</b> CameraProfile : ScriptableObject
+{
+    <b>public</b> <b>float</b> Distance, Height, ShoulderOffset, FieldOfView;
+    <b>public</b> <b>float</b> PositionDamping, RotationDamping;
+    <b>public</b> <b>float</b> MinPitch, MaxPitch, BlendDuration;
+    <b>public</b> AnimationCurve BlendCurve;
+}</code></pre><div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div>
+</details>
+<div class="note"><span class="cap">Design note</span>These example values are starting points for playtesting. Keep configuration in the shared profile and store velocity, blend progress and current offsets on the individual camera instance.</div>
+<h2>04  ·  Layer camera effects</h2>
+<figure><figcaption>Modifier order<span>Fig. 03</span></figcaption><div class="scroll"><svg role="img" aria-label="Modifier order. Base pose, sprint field of view, recoil, damage impulse, shake and safety checks, in that order." viewBox="0 0 860 88"><defs><marker id="m3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<rect x="19" y="23" width="105.33333333333334" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="71.66666666666667" y="49" fill="#a1f3db" font-size="15" font-weight="600">Base pose</text>
+<rect x="162.33333333333331" y="23" width="105.33333333333334" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="215" y="49" fill="#f4fafa" font-size="15" font-weight="600">Sprint FOV</text>
+<path d="M124.33333333333334 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m3)"/>
+<rect x="305.6666666666667" y="23" width="105.33333333333334" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="358.33333333333337" y="49" fill="#f4fafa" font-size="15" font-weight="600">Recoil</text>
+<path d="M267.6666666666667 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m3)"/>
+<rect x="449" y="23" width="105.33333333333334" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="501.6666666666667" y="49" fill="#f4fafa" font-size="15" font-weight="600">Damage</text>
+<path d="M411 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m3)"/>
+<rect x="592.3333333333334" y="23" width="105.33333333333334" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="645" y="49" fill="#f4fafa" font-size="15" font-weight="600">Shake</text>
+<path d="M554.3333333333334 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m3)"/>
+<rect x="735.6666666666667" y="23" width="105.33333333333334" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="788.3333333333334" y="49" fill="#ffc69b" font-size="15" font-weight="600">Safety</text>
+<path d="M697.6666666666667 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m3)"/>
+</svg>
+</div>
+<div class="legend">Breathing, walking sway, landing impacts and earthquakes can use the same pipeline.</div>
+</figure>
+<p>Give each effect a weight, duration, priority, blend curve and compatibility rules. Apply accessibility settings to visual effects. Decide explicitly whether recoil changes the gameplay aim, and keep cosmetic shake out of aiming and steering.</p>
+<details><summary><span class="cap">C#</span>Camera modifier interface</summary><pre><code><b>public</b> <b>interface</b> ICameraModifier
+{
+    <b>void</b> Apply(<b>ref</b> CameraPose pose, <b>in</b> CameraContext context,
+               <b>float</b> deltaTime);
+}</code></pre><div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div>
+</details>
+<h2>05  ·  Keep the subject visible</h2>
+<figure><figcaption>Wall correction · side view<span>Fig. 04</span></figcaption><div class="scroll"><svg role="img" aria-label="Wall correction · side view. When a wall separates the camera and player, move the camera to the player side of the wall." viewBox="0 0 860 204"><defs><marker id="m4" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<text text-anchor="middle" x="101" y="49" fill="#f4fafa" font-size="15" font-weight="600">Clear</text>
+<path d="M240 44H747" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m4)"/>
+<rect x="180" y="23" width="104" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="232" y="49" fill="#a1f3db" font-size="15" font-weight="600">Camera</text>
+<rect x="705" y="23" width="108" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="759" y="49" fill="#ffc69b" font-size="15" font-weight="600">Player</text>
+<text text-anchor="middle" x="101" y="107" fill="#f4fafa" font-size="15" font-weight="600">Obstructed</text>
+<path d="M240 102H747" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m4)"/>
+<rect x="180" y="81" width="104" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="232" y="107" fill="#a1f3db" font-size="15" font-weight="600">Camera</text>
+<rect x="705" y="81" width="108" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="759" y="107" fill="#ffc69b" font-size="15" font-weight="600">Player</text>
+<rect x="422" y="80" width="12" height="44" fill="#f6b485"/><text text-anchor="middle" x="101" y="165" fill="#f4fafa" font-size="15" font-weight="600">Corrected</text>
+<path d="M558 160H747" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m4)"/>
+<rect x="470" y="139" width="104" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="522" y="165" fill="#a1f3db" font-size="15" font-weight="600">Camera</text>
+<rect x="705" y="139" width="108" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="759" y="165" fill="#ffc69b" font-size="15" font-weight="600">Player</text>
+<rect x="422" y="138" width="12" height="44" fill="#f6b485"/></svg>
+</div>
+<div class="legend">The wall blocks the original sightline. Retract quickly toward the player and ease back out when the path clears.</div>
+</figure>
+<div class="table scroll"><table><thead><tr><th>Problem</th><th>What goes wrong</th><th>Possible response</th></tr>
+</thead><tbody><tr><td>Collision</td><td>The camera intersects geometry.</td><td>Sweep a sphere from the pivot and shorten the boom.</td></tr>
+<tr><td>Occlusion</td><td>An object hides the subject.</td><td>Shift shoulder, choose a better angle or fade an eligible blocker.</td></tr>
+<tr><td>Framing</td><td>The player occupies the wrong area of the screen.</td><td>Adjust target offsets or camera distance.</td></tr>
+<tr><td>Clipping</td><td>The near plane cuts through a wall.</td><td>Check the near-plane footprint and reserve clearance.</td></tr>
+</tbody></table>
+</div>
+<p>Unity’s shoulder rig is a useful starting point for offset pivots and collision response. <a href="https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachineThirdPersonFollow.html" target="_blank" rel="noopener">Third Person Follow ↗</a></p>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-movement" tabindex="0" id="movement"><div class="index">04 / 16 &nbsp; · &nbsp; Camera & locomotion</div>
+<h1>Player movement</h1><p class="lead">Separate what the player wants, what the game allows, what animation proposes and how far the character actually travels.</p>
+<p>The <a href="#vcontainer">character scope</a> owns the motor and sensors. The simulation receives a fresh movement request each step.</p>
+<figure><figcaption>Movement simulation and feedback<span>Fig. 05</span></figcaption><div class="scroll"><svg role="img" aria-label="Movement simulation and feedback. Intent, sensors and actions inform the controller. Its state and strategy produce a plan. Trajectory drives animation. The motor combines authorized root motion with the plan and returns motion to animation, the camera and the next tick." viewBox="0 0 860 370"><defs><marker id="m5" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<path d="M189 49H263" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M435 49H535" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M189 119H468V62H535" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M435 119H468" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M622 71V99" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M622 141V163" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M536 185H431" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M260 185H189" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M104 207V234" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M190 256H262" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M622 207V256H437" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M349 277V303" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M436 325H536" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M262 325H8V185H18" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m5)"/>
+<path d="M709 325H792V49H709" fill="none" stroke="#91b7c3" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#m5)"/>
+<rect x="19" y="28" width="170" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="104" y="54" fill="#a1f3db" font-size="15" font-weight="600">Player input</text>
+<rect x="264" y="28" width="170" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="349" y="54" fill="#a1f3db" font-size="15" font-weight="600">Intent</text>
+<rect x="537" y="28" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="622" y="54" fill="#f4fafa" font-size="15" font-weight="600">Controller</text>
+<rect x="19" y="98" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="104" y="124" fill="#f4fafa" font-size="15" font-weight="600">Sensors</text>
+<rect x="264" y="98" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="349" y="124" fill="#f4fafa" font-size="15" font-weight="600">Actions</text>
+<rect x="537" y="99" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="622" y="125" fill="#f4fafa" font-size="15" font-weight="600">State machine</text>
+<rect x="537" y="164" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="622" y="190" fill="#f4fafa" font-size="15" font-weight="600">Strategy + plan</text>
+<rect x="260" y="164" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="345" y="190" fill="#f4fafa" font-size="15" font-weight="600">Trajectory</text>
+<rect x="19" y="164" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="104" y="190" fill="#f4fafa" font-size="15" font-weight="600">Animation</text>
+<rect x="19" y="235" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="104" y="261" fill="#f4fafa" font-size="15" font-weight="600">Root motion</text>
+<rect x="264" y="235" width="170" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="349" y="261" fill="#ffc69b" font-size="15" font-weight="600">Motor + collision</text>
+<rect x="264" y="304" width="170" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="349" y="330" fill="#ffc69b" font-size="15" font-weight="600">Actual motion</text>
+<rect x="537" y="304" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="622" y="330" fill="#f4fafa" font-size="15" font-weight="600">Camera</text>
+<text text-anchor="middle" x="750" y="351" fill="#a6c8d1" font-size="13" font-weight="600">Next tick</text>
+</svg>
+</div>
+<div class="legend">The motor accepts the plan and any authorized root motion. Feed actual movement back into animation and the next decision tick.</div>
+</figure>
+<h2>What the studios shared</h2>
+<p>Naughty Dog’s animators describe adopting motion matching for The Last of Us Part II and working through production problems as the system matured. See <a href="https://gdcvault.com/play/1027118/Motion-Matching-in-The-Last" target="_blank" rel="noopener">Motion Matching in The Last of Us Part II ↗</a> and the <a href="https://www.naughtydog.com/blog/naughty_dog_at_gdc_2021" target="_blank" rel="noopener">Naughty Dog at GDC 2021 ↗</a> archive.</p>
+<p>Rockstar’s horse locomotion work connects terrain to speed and movement feel. Rider and passenger animation parameters can interpolate independently from the horse controller. <a href="https://media.gdcvault.com/GDC%2B2021/making_horses_gdc2021.pdf" target="_blank" rel="noopener">Making the Believable Horses of Red Dead Redemption II ↗</a></p>
+<div class="note"><span class="cap">Scope of the evidence</span>The Rockstar talk is about horses. For our on-foot character, the transferable idea is to let the environment influence the movement plan while animation uses the resulting speed and contact data.</div>
+<h2>Six responsibilities</h2>
+<div class="table scroll"><table><thead><tr><th>Module</th><th>Question it answers</th></tr>
+</thead><tbody><tr><td>Input</td><td>What direction and action did the player request?</td></tr>
+<tr><td>Locomotion</td><td>Which movement rules apply right now?</td></tr>
+<tr><td>Sensors</td><td>What ground, obstacles, ledges and surfaces are nearby?</td></tr>
+<tr><td>Strategy</td><td>What speed, heading and rotation should the character pursue?</td></tr>
+<tr><td>Motor</td><td>How much motion can the world permit?</td></tr>
+<tr><td>Animation</td><td>Which pose and optional root displacement fit this movement?</td></tr>
+</tbody></table>
+</div>
+<details><summary><span class="cap">Layout</span>Character module layout</summary><pre><code>Character/
+  Input/       PlayerInputReader, InputBuffer, MovementIntent
+  Locomotion/  LocomotionController, LocomotionContext,
+               LocomotionStateMachine, MovementPlan, MovementResult
+  States/      GroundedState, AirborneState, SwimmingState,
+               TraversalState, MountedState
+  Strategies/  FreeMovement, StrafeMovement, CoverMovement,
+               ClimbingMovement
+  Motor/       CharacterMotor, GroundSolver, SlopeSolver,
+               StepSolver, CollisionSolver
+  Sensors/     GroundSensor, LedgeSensor, ObstacleSensor, SurfaceSensor
+  Animation/   LocomotionAnimator, TrajectoryPredictor,
+               RootMotionProcessor, MotionWarping, FootIK
+  Data/        MovementProfile, RotationProfile, SurfaceProfile</code></pre><div class="row codebar"><span>Suggested module layout</span><button class="copy">Copy</button></div>
+</details>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-states" tabindex="0" id="states"><div class="index">05 / 16 &nbsp; · &nbsp; Camera & locomotion</div>
+<h1>Hierarchical state machines</h1><p class="lead">Put shared ground rules in one parent state. Track stance, gait, weapon and actions independently so every new combination doesn’t require another class.</p>
+<figure><figcaption>Locomotion hierarchy<span>Fig. 06</span></figcaption><div class="scroll"><svg role="img" aria-label="Locomotion hierarchy. Locomotion includes grounded, airborne, traversal, swimming and mounted. Grounded includes idle, moving, stopping and pivoting. Airborne includes jumping and falling. Traversal includes vaulting, climbing, mantling and ladders." viewBox="0 0 860 296"><defs><marker id="m6" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<path d="M430 65V87H86V108" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m6)"/>
+<path d="M258 87V108" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m6)"/>
+<path d="M430 87V108" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m6)"/>
+<path d="M430 87H774V108" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m6)"/>
+<path d="M602 87V108" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m6)"/>
+<path d="M86 151V182" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m6)"/>
+<path d="M258 151V182" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m6)"/>
+<path d="M430 151V182" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m6)"/>
+<rect x="345" y="23" width="170" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="430" y="49" fill="#a1f3db" font-size="15" font-weight="600">Locomotion</text>
+<rect x="8" y="109" width="156" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="86" y="135" fill="#f4fafa" font-size="15" font-weight="600">Grounded</text>
+<rect x="180" y="109" width="156" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="258" y="135" fill="#f4fafa" font-size="15" font-weight="600">Airborne</text>
+<rect x="352" y="109" width="156" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="430" y="135" fill="#f4fafa" font-size="15" font-weight="600">Traversal</text>
+<rect x="524" y="109" width="156" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="602" y="135" fill="#f4fafa" font-size="15" font-weight="600">Swimming</text>
+<rect x="696" y="109" width="156" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="774" y="135" fill="#f4fafa" font-size="15" font-weight="600">Mounted</text>
+<text text-anchor="middle" x="86" y="201" fill="#ffc59e" font-size="15" font-weight="600">Idle</text>
+<text text-anchor="middle" x="86" y="223" fill="#ffc59e" font-size="15" font-weight="600">Moving</text>
+<text text-anchor="middle" x="86" y="245" fill="#ffc59e" font-size="15" font-weight="600">Stopping</text>
+<text text-anchor="middle" x="86" y="267" fill="#ffc59e" font-size="15" font-weight="600">Pivoting</text>
+<text text-anchor="middle" x="258" y="201" fill="#ffc59e" font-size="15" font-weight="600">Jumping</text>
+<text text-anchor="middle" x="258" y="223" fill="#ffc59e" font-size="15" font-weight="600">Falling</text>
+<text text-anchor="middle" x="430" y="201" fill="#ffc59e" font-size="15" font-weight="600">Vaulting</text>
+<text text-anchor="middle" x="430" y="223" fill="#ffc59e" font-size="15" font-weight="600">Climbing</text>
+<text text-anchor="middle" x="430" y="245" fill="#ffc59e" font-size="15" font-weight="600">Mantling</text>
+<text text-anchor="middle" x="430" y="267" fill="#ffc59e" font-size="15" font-weight="600">Ladder</text>
+<text text-anchor="middle" x="670" y="215" fill="#98decf" font-size="15" font-weight="600">Shared ground rules</text>
+<text text-anchor="middle" x="670" y="241" fill="#c0d6dd" font-size="14" font-weight="600">Contact · Slope · Steps</text>
+<text text-anchor="middle" x="670" y="264" fill="#c0d6dd" font-size="14" font-weight="600">Adhesion · Fall transition</text>
+</svg>
+</div>
+<div class="legend">Grounded children reuse ground detection, slope limits, adhesion, step handling and the transition into falling. Add a pivot state only if it changes gameplay rules.</div>
+</figure>
+<h2>Prevent state explosion</h2>
+<p>If walking, walking with a rifle, walking while aiming and walking while injured each need their own state, adding a crouch variation multiplies the work. Represent a character as a combination of independent dimensions instead.</p>
+<div class="table scroll"><table><thead><tr><th>Dimension</th><th>Possible values</th><th>Example snapshot</th></tr>
+</thead><tbody><tr><td>Locomotion</td><td>Grounded, airborne, swimming, traversal, mounted</td><td>Grounded</td></tr>
+<tr><td>Stance</td><td>Standing, crouching, prone</td><td>Crouching</td></tr>
+<tr><td>Gait</td><td>Walk, jog, sprint</td><td>Walk</td></tr>
+<tr><td>Rotation</td><td>Movement-facing, aim-facing, target-facing</td><td>Aim-facing</td></tr>
+<tr><td>Weapon</td><td>Unarmed, pistol, rifle, melee</td><td>Rifle</td></tr>
+<tr><td>Action</td><td>None, attacking, reloading, dodging</td><td>Reloading</td></tr>
+<tr><td>Condition</td><td>Healthy, injured, exhausted</td><td>Injured</td></tr>
+</tbody></table>
+</div>
+<h2>Define compatibility rules</h2>
+<p>A prone character cannot sprint. A climber cannot reload. Stun blocks attack initiation. Aiming caps gait and carrying a heavy object limits traversal. Recheck active actions when conditions change, including a stun during a reload.</p>
+<details><summary><span class="cap">C#</span>Guard a sprint request</summary><pre><code><b>bool</b> CanSprint(<b>in</b> LocomotionContext c)
+{
+    <b>return</b> c.IsGrounded &amp;&amp; c.IsStanding &amp;&amp; !c.IsAiming
+        &amp;&amp; !c.IsStunned &amp;&amp; !c.IsCarryingHeavyObject;
+}</code></pre><div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div>
+</details>
+<div class="note"><span class="cap">Design note</span>Let the animation system handle visual differences that have identical rules. Create a gameplay state when a transition changes control, collision, available actions or exit conditions.</div>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-strategies" tabindex="0" id="strategies"><div class="index">06 / 16 &nbsp; · &nbsp; Camera & locomotion</div>
+<h1>Movement strategies</h1><p class="lead">Push left during exploration and the character turns into the run. Push left while aiming and the character sidesteps while keeping the weapon trained forward.</p>
+<div class="table scroll"><table><thead><tr><th>Situation</th><th>Movement direction</th><th>Character facing</th></tr>
+</thead><tbody><tr><td>Exploration</td><td>Relative to the gameplay view</td><td>Movement direction</td></tr>
+<tr><td>Aiming</td><td>Relative to the gameplay view</td><td>Aim direction</td></tr>
+<tr><td>Lock-on</td><td>Relative to the target</td><td>Enemy</td></tr>
+<tr><td>Cover</td><td>Along the cover surface</td><td>Context-dependent</td></tr>
+<tr><td>Climbing</td><td>Along a climbable surface</td><td>Wall</td></tr>
+<tr><td>Swimming</td><td>Three-dimensional</td><td>Movement direction</td></tr>
+</tbody></table>
+</div>
+<figure><figcaption>A common movement contract<span>Fig. 07</span></figcaption><div class="scroll"><svg role="img" aria-label="A common movement contract. Intent goes through a strategy to produce a plan. The motor executes it and reports the result." viewBox="0 0 860 88"><defs><marker id="m7" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<rect x="19" y="23" width="134" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="86" y="49" fill="#a1f3db" font-size="15" font-weight="600">Intent</text>
+<rect x="191" y="23" width="134" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="258" y="49" fill="#f4fafa" font-size="15" font-weight="600">Strategy</text>
+<path d="M153 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m7)"/>
+<rect x="363" y="23" width="134" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="430" y="49" fill="#f4fafa" font-size="15" font-weight="600">Plan</text>
+<path d="M325 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m7)"/>
+<rect x="535" y="23" width="134" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="602" y="49" fill="#f4fafa" font-size="15" font-weight="600">Motor</text>
+<path d="M497 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m7)"/>
+<rect x="707" y="23" width="134" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="774" y="49" fill="#ffc69b" font-size="15" font-weight="600">Result</text>
+<path d="M669 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m7)"/>
+</svg>
+</div>
+<div class="legend">Different strategies calculate a plan. The same physical solver validates each request.</div>
+</figure>
+<details><summary><span class="cap">C#</span>Strategy interface and movement plan</summary><pre><code><b>public</b> <b>interface</b> IMovementStrategy
+{
+    MovementPlan Calculate(<b>in</b> MovementIntent intent,
+        <b>in</b> LocomotionContext context, <b>float</b> deltaTime);
+}
+
+<b>public</b> <b>struct</b> MovementPlan
+{
+    <b>public</b> Vector3 DesiredVelocity;
+    <b>public</b> Quaternion DesiredRotation;
+    <b>public</b> <b>float</b> Acceleration;
+    <b>public</b> <b>float</b> Deceleration;
+    <b>public</b> <b>float</b> RotationSpeed;
+}</code></pre><div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div>
+</details>
+<details><summary><span class="cap">C#</span>Calculate and simulate one step</summary><pre><code>MovementPlan plan = strategy.Calculate(intent, context, deltaTime);
+MovementResult result = motor.Simulate(plan, deltaTime);</code></pre><div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div>
+</details>
+<div class="note"><span class="cap">Design note</span>Use the current facing when the requested direction is zero. A player who releases the stick should not spin toward a default world axis.</div>
+<h2>Test the strategy in isolation</h2>
+<p>Give free movement and strafing the same leftward input and forward view. Both plans should request leftward velocity. Only free movement should turn to face left. Then send both plans through the same wall collision test.</p>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-motor" tabindex="0" id="motor"><div class="index">07 / 16 &nbsp; · &nbsp; Camera & locomotion</div>
+<h1>The character motor</h1><p class="lead">A stick held against a wall still requests movement. The motor reports what actually happened so the animation, camera and sound can respond appropriately.</p>
+<div class="box"><h3>Try a blocked movement request</h3><div class="row"><label>Speed <input id="speed" type="range" min="0" max="7" step=".1" value="5"></label><label><input type="checkbox" id="wall" checked> Wall in front</label></div>
+<div id="meters"><div style="display:grid;grid-template-columns:65px 1fr 80px;align-items:center;gap:10px;margin-top:15px">Desired<div style="background:#ebefec;border-radius:4px"><div id="bar0" style="background:#bf5c31;height:14px;border-radius:4px"></div>
+</div>
+<output id="speed0"></output></div>
+<div style="display:grid;grid-template-columns:65px 1fr 80px;align-items:center;gap:10px;margin-top:15px">Actual<div style="background:#ebefec;border-radius:4px"><div id="bar1" style="background:#16796c;height:14px;border-radius:4px"></div>
+</div>
+<output id="speed1"></output></div>
+</div>
+<p id="blocked" aria-live="polite"></p>
+</div>
+<figure><figcaption>Physical movement pipeline<span>Fig. 08</span></figcaption><div class="scroll"><svg role="img" aria-label="Physical movement pipeline. From desired velocity apply acceleration, braking, gravity and forces. Check slopes, sweep for collisions, resolve slides and steps, and calculate actual velocity from the resolved position." viewBox="0 0 860 188"><defs><marker id="m8" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<path d="M177 47H229" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m8)"/>
+<path d="M403 47H452" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m8)"/>
+<path d="M625 47H678" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m8)"/>
+<path d="M764 68V118" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m8)"/>
+<path d="M679 140H627" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m8)"/>
+<path d="M454 140H404" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m8)"/>
+<path d="M232 140H179" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m8)"/>
+<rect x="7" y="26" width="170" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="92" y="52" fill="#a1f3db" font-size="15" font-weight="600">Desired velocity</text>
+<rect x="231" y="26" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="316" y="52" fill="#f4fafa" font-size="15" font-weight="600">Accel. / braking</text>
+<rect x="455" y="26" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="540" y="52" fill="#f4fafa" font-size="15" font-weight="600">Gravity + forces</text>
+<rect x="679" y="26" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="764" y="52" fill="#f4fafa" font-size="15" font-weight="600">Ground + slopes</text>
+<rect x="679" y="119" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="764" y="145" fill="#f4fafa" font-size="15" font-weight="600">Collision sweep</text>
+<rect x="455" y="119" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="540" y="145" fill="#f4fafa" font-size="15" font-weight="600">Slide + step</text>
+<rect x="231" y="119" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="316" y="145" fill="#f4fafa" font-size="15" font-weight="600">Resolve position</text>
+<rect x="7" y="119" width="170" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="92" y="145" fill="#ffc69b" font-size="15" font-weight="600">Actual velocity</text>
+</svg>
+</div>
+<div class="legend">In a production motor, also account for moving platforms, external knockback, authorized root displacement and ground snapping.</div>
+</figure>
+<h2>One obstruction, five interpretations</h2>
+<div class="table scroll"><table><thead><tr><th>System</th><th>Response at a wall</th></tr>
+</thead><tbody><tr><td>Input</td><td>Keep the forward request while the stick is held.</td></tr>
+<tr><td>Movement</td><td>Continue planning a permitted forward speed.</td></tr>
+<tr><td>Physics</td><td>Remove motion into the wall. Preserve safe tangential movement.</td></tr>
+<tr><td>Animation</td><td>Use contact and actual motion to avoid running in place.</td></tr>
+<tr><td>Camera and audio</td><td>Stop adding speed effects and suppress locomotion footsteps when stationary.</td></tr>
+</tbody></table>
+</div>
+<details><summary><span class="cap">C#</span>Measure resolved velocity</summary><pre><code>Vector3 before = motor.Position;
+motor.ResolveDisplacement(requestedDelta);
+Vector3 actual = deltaTime &gt; 0f
+    ? (motor.Position - before) / deltaTime
+    : Vector3.zero;
+
+<i>// Exclude platform transport for ground-relative footsteps.</i>
+Vector3 groundRelative = actual - platformVelocity;</code></pre><div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div>
+</details>
+<div class="note"><span class="cap">Design note</span>The demo assumes a straight, head-on request with no acceleration or moving platform. In the real solver, measure displacement after collision and account separately for teleports.</div>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-animation" tabindex="0" id="animation"><div class="index">08 / 16 &nbsp; · &nbsp; Animation</div>
+<h1>Who drives the motion?</h1><p class="lead">Let ordinary steering respond immediately to input. Give an authored vault or attack more control over displacement when the character must hit a precise contact point.</p>
+<h2>Code-driven movement</h2>
+<figure><figcaption>Code supplies displacement<span>Fig. 09</span></figcaption><div class="scroll"><svg role="img" aria-label="Code supplies displacement. Input drives a movement plan, then the motor, then the animation." viewBox="0 0 860 88"><defs><marker id="m9" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<rect x="19" y="23" width="177" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="107.5" y="49" fill="#a1f3db" font-size="15" font-weight="600">Input</text>
+<rect x="234" y="23" width="177" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="322.5" y="49" fill="#f4fafa" font-size="15" font-weight="600">Movement plan</text>
+<path d="M196 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m9)"/>
+<rect x="449" y="23" width="177" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="537.5" y="49" fill="#f4fafa" font-size="15" font-weight="600">Motor</text>
+<path d="M411 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m9)"/>
+<rect x="664" y="23" width="177" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="752.5" y="49" fill="#ffc69b" font-size="15" font-weight="600">Animation</text>
+<path d="M626 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m9)"/>
+</svg>
+</div>
+<div class="legend">The animation follows the resolved motion. Acceleration and stride correction help keep feet planted.</div>
+</figure>
+<p>This gives designers predictable movement and straightforward collision tuning. If the clip speed and actual speed diverge, feet can slide and turns may look weightless.</p>
+<h2>Root-motion-driven movement</h2>
+<figure><figcaption>Animation supplies displacement<span>Fig. 10</span></figcaption><div class="scroll"><svg role="img" aria-label="Animation supplies displacement. Input selects a clip. The root delta goes to the motor." viewBox="0 0 860 88"><defs><marker id="m10" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<rect x="19" y="23" width="177" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="107.5" y="49" fill="#a1f3db" font-size="15" font-weight="600">Input</text>
+<rect x="234" y="23" width="177" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="322.5" y="49" fill="#f4fafa" font-size="15" font-weight="600">Select clip</text>
+<path d="M196 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m10)"/>
+<rect x="449" y="23" width="177" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="537.5" y="49" fill="#f4fafa" font-size="15" font-weight="600">Root delta</text>
+<path d="M411 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m10)"/>
+<rect x="664" y="23" width="177" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="752.5" y="49" fill="#ffc69b" font-size="15" font-weight="600">Motor</text>
+<path d="M626 44h36" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m10)"/>
+</svg>
+</div>
+<div class="legend">Root motion extracts translation and rotation from the animation. Validate the requested displacement before applying it.</div>
+</figure>
+<p>Authored weight transfer, turns and stops can look natural. The cost is greater reliance on clip coverage, more collision correction and possible input latency.</p>
+<h2>Hybrid movement for our game</h2>
+<div class="table scroll"><table><thead><tr><th>Behavior</th><th>Preferred motion source</th></tr>
+</thead><tbody><tr><td>Walking</td><td>Code-driven with stride and pose correction</td></tr>
+<tr><td>Running</td><td>Code-driven with optional trajectory matching</td></tr>
+<tr><td>Sprinting</td><td>Code-driven with authored transitions</td></tr>
+<tr><td>Sharp turns</td><td>Animation-assisted pivots</td></tr>
+<tr><td>Dodge</td><td>Root motion with collision validation</td></tr>
+<tr><td>Melee attack</td><td>Root motion with target-based warping</td></tr>
+<tr><td>Vaulting</td><td>Root motion warped to validated contact and landing points</td></tr>
+<tr><td>Climbing</td><td>Authored motion constrained by the environment</td></tr>
+<tr><td>Knockback</td><td>Gameplay or physics forces</td></tr>
+<tr><td>Cinematic interaction</td><td>Authored animation aligned to the scene</td></tr>
+</tbody></table>
+</div>
+<details><summary><span class="cap">C#</span>Select a displacement source</summary><pre><code><i>// Only one source supplies the base displacement.</i>
+Vector3 delta = action.UsesRootMotion
+    ? animation.RootDelta
+    : plan.DesiredVelocity * deltaTime;
+
+<b>if</b> (action.HasValidWarpTarget)
+    delta = WarpToContact(delta, action.Target);
+
+motor.ResolveDisplacement(delta + externalDelta);</code></pre><div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div>
+</details>
+<div class="note"><span class="cap">Design note</span>Avoid applying a root delta twice. If the motor consumes the animation request, disable any second transform write. Revalidate a landing target if the environment changes during a vault.</div>
+<p>Pose warping adjusts the animated pose. Motion warping adapts root movement over a window to meet a target. <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/locomotion-in-unreal-engine" target="_blank" rel="noopener">Locomotion ↗</a></p>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-matching" tabindex="0" id="matching"><div class="index">09 / 16 &nbsp; · &nbsp; Animation</div>
+<h1>Motion matching</h1><p class="lead">Which foot is planted when the player reverses direction? A search over captured motion can choose a pivot that fits both the current pose and the requested path.</p>
+<figure><figcaption>From movement intent to an animated pose<span>Fig. 11</span></figcaption><div class="scroll"><svg role="img" aria-label="From movement intent to an animated pose. Future trajectory and current pose form a query. Search the clip database, blend the best frame, then apply inverse kinematics for the final pose." viewBox="0 0 860 287"><defs><marker id="m11" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<path d="M188 45H256" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m11)"/>
+<path d="M434 45H500" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m11)"/>
+<path d="M586 67V110" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m11)"/>
+<path d="M757 110V45H673" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m11)"/>
+<path d="M501 132H432" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m11)"/>
+<path d="M257 132H188" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m11)"/>
+<path d="M102 154V216" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m11)"/>
+<path d="M188 238H257" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m11)"/>
+<path d="M586 216V155" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m11)"/>
+<rect x="17" y="24" width="170" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="102" y="50" fill="#a1f3db" font-size="15" font-weight="600">Movement intent</text>
+<rect x="258" y="24" width="174" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="345" y="50" fill="#f4fafa" font-size="15" font-weight="600">Future trajectory</text>
+<rect x="501" y="24" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="586" y="50" fill="#f4fafa" font-size="15" font-weight="600">Motion query</text>
+<rect x="673" y="111" width="168" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="757" y="137" fill="#a1f3db" font-size="15" font-weight="600">Current pose</text>
+<rect x="501" y="111" width="170" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="586" y="137" fill="#ffc69b" font-size="15" font-weight="600">Search</text>
+<rect x="259" y="111" width="172" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="345" y="137" fill="#f4fafa" font-size="15" font-weight="600">Best frame</text>
+<rect x="17" y="111" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="102" y="137" fill="#f4fafa" font-size="15" font-weight="600">Blend</text>
+<rect x="17" y="217" width="170" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="102" y="243" fill="#f4fafa" font-size="15" font-weight="600">IK + correction</text>
+<rect x="260" y="217" width="170" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="345" y="243" fill="#ffc69b" font-size="15" font-weight="600">Final pose</text>
+<rect x="501" y="217" width="170" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="586" y="243" fill="#a1f3db" font-size="15" font-weight="600">Clip database</text>
+</svg>
+</div>
+<div class="legend">Search for a frame that matches the pose and predicted trajectory. Blend into it and use inverse kinematics for final contacts.</div>
+</figure>
+<h2>Choosing a pivot</h2>
+<p>Suppose the player sprints forward and then pulls the stick back. Candidates include a hard stop, a left-foot pivot, a right-foot pivot, a skid and a gradual turn. Filter by stance and movement context. Compare foot positions and velocities, hip velocity, facing, future speed and direction across several trajectory samples.</p>
+<details><summary><span class="cap">Formula</span>Simplified matching cost</summary><pre><code>totalCost =
+    poseDifference       × poseWeight
+  + velocityDifference   × velocityWeight
+  + trajectoryDifference × trajectoryWeight
+  + facingDifference     × facingWeight
+  + transitionPenalty
+
+choose the lowest-cost eligible frame</code></pre><div class="row codebar"><span>Conceptual example</span><button class="copy">Copy</button></div>
+</details>
+<p>Normalize features before weighting them so a value measured in centimeters cannot dominate a direction error by accident. A transition penalty discourages needless clip changes. Record the score breakdown to explain surprising choices.</p>
+<div class="note"><span class="cap">Design note</span>Start with a blend tree behind the same animation interface. Add motion matching when animation coverage, capture budget and debugging tools justify it. Search cannot find a suitable pivot that the team has never recorded.</div>
+<p>For the production story, see <a href="https://gdcvault.com/play/1027118/Motion-Matching-in-The-Last" target="_blank" rel="noopener">Motion Matching in The Last of Us Part II ↗</a>. For a concrete implementation of pose search and trajectory channels, see <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/motion-matching-in-unreal-engine" target="_blank" rel="noopener">Motion Matching ↗</a>.</p>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-integration" tabindex="0" id="integration"><div class="index">10 / 16 &nbsp; · &nbsp; Integration</div>
+<h1>Camera and movement</h1><p class="lead">Steering needs a stable view direction. Framing needs the resolved player position. Give those two calculations different places in the update order.</p>
+<figure><figcaption>Strafing while aiming · top view<span>Fig. 12</span></figcaption><div class="scroll"><svg role="img" aria-label="Strafing while aiming · top view. The character moves left while facing and aiming at the enemy ahead. The camera looks diagonally from behind the right shoulder." viewBox="0 0 860 285"><defs><marker id="m12" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<path d="M530 238L145 26H628Z" fill="#83e1cb" opacity=".075"/>
+<path d="M530 238L145 26M530 238L628 26" stroke="#4d7c86" stroke-dasharray="5 5"/>
+<path d="M374 158H118" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m12)"/>
+<path d="M400 132V63" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m12)"/>
+<path d="M525 234L426 177" fill="none" stroke="#91b7c3" stroke-width="1.7" stroke-dasharray="5 5" marker-end="url(#m12)"/>
+<circle cx="400" cy="158" r="23" fill="#285951" stroke="#80dbc4" stroke-width="2"/><path d="M400 144l-10 20 10-4 10 4Z" fill="#9ef1dc"/>
+<rect x="344" y="19" width="112" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="400" y="45" fill="#ffc69b" font-size="15" font-weight="600">Enemy</text>
+<rect x="515" y="223" width="112" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="571" y="249" fill="#f4fafa" font-size="15" font-weight="600">Camera</text>
+<text text-anchor="middle" x="219" y="143" fill="#9ce3d1" font-size="15" font-weight="600">Move left</text>
+<text text-anchor="middle" x="484" y="103" fill="#ffc08e" font-size="15" font-weight="600">Aim + facing</text>
+<text text-anchor="middle" x="373" y="204" fill="#f4fafa" font-size="15" font-weight="600">Player</text>
+<text text-anchor="middle" x="631" y="191" fill="#b8d6df" font-size="15" font-weight="600">View direction</text>
+</svg>
+</div>
+<div class="legend">Track the view, body facing, movement, weapon aim and target direction separately. Here the character moves left while aiming forward.</div>
+</figure>
+<h2>Convert analog input to world space</h2>
+<p>Project view-forward onto the ground plane. Derive right from that heading and combine the two axes. Keep a previous horizontal heading for near-vertical views. Clamp only the maximum magnitude to preserve partial stick input.</p>
+<details><summary><span class="cap">C#</span>Camera-relative movement with a vertical fallback</summary><pre><code><i>// Initialize lastHeading to a horizontal unit vector.</i>
+Vector3 forward = Vector3.ProjectOnPlane(view.Forward, Vector3.up);
+<b>if</b> (forward.sqrMagnitude &gt; 0.0001f)
+    lastHeading = forward.normalized;
+
+Vector3 right = Vector3.Cross(Vector3.up, lastHeading);
+Vector3 direction = Vector3.ClampMagnitude(
+    lastHeading * input.y + right * input.x, 1f);</code></pre><div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div>
+</details>
+<h2>Update order</h2>
+<p>Group these decisions into a few <a href="#vcontainer">VContainer entry points</a>. Order critical operations explicitly inside each loop.</p>
+<ol><li>Read device input and buffered commands.</li><li>Update the stable gameplay view orientation.</li><li>Resolve actions and restrictions.</li><li>Calculate desired movement and rotation.</li><li>Evaluate the animation and root motion needed by this step.</li><li>Simulate the motor and resolve collisions.</li><li>Publish the actual displacement, velocity and contacts.</li><li>Follow the resulting player position and compose the shot.</li><li>Apply camera collision checks, effects and a final safety pass.</li><li>Render the frame.</li></ol>
+<div class="note"><span class="cap">Design note</span>This is dependency order. A Unity project may simulate several fixed steps per rendered frame. Follow the interpolated player pose and keep cosmetic shake out of the heading used for movement.</div>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-aim" tabindex="0" id="aim"><div class="index">11 / 16 &nbsp; · &nbsp; Integration</div>
+<h1>From sprint to aim</h1><p class="lead">Follow one input through the action system, movement, animation and camera. Change the action below to compare the target settings.</p>
+<div class="box"><h3>Action preview</h3><div id="aimButtons" class="controls"><button aria-pressed="false">Sprint</button><button aria-pressed="true">Hold aim</button><button aria-pressed="false">Release aim</button></div>
+<p id="aimResult" aria-live="polite"></p>
+</div>
+<figure><figcaption>Aim request · sequence diagram<span>Fig. 13</span></figcaption><div class="scroll"><svg role="img" aria-label="Aim request · sequence diagram. Input requests aim. After validation the action restricts gait and enables strafe, raises the weapon with inverse kinematics, and requests shoulder framing from the director." viewBox="0 0 860 356"><defs><marker id="m13" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<path d="M75 59V333" stroke="#50747e" stroke-dasharray="4 5"/>
+<rect x="12.5" y="17" width="125" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="75" y="43" fill="#f4fafa" font-size="15" font-weight="600">Player</text>
+<path d="M210 59V333" stroke="#50747e" stroke-dasharray="4 5"/>
+<rect x="147.5" y="17" width="125" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="210" y="43" fill="#f4fafa" font-size="15" font-weight="600">Input</text>
+<path d="M350 59V333" stroke="#50747e" stroke-dasharray="4 5"/>
+<rect x="287.5" y="17" width="125" height="42" rx="7" fill="#493831" stroke="#f7a46b"/><text text-anchor="middle" x="350" y="43" fill="#ffc69b" font-size="15" font-weight="600">Actions</text>
+<path d="M490 59V333" stroke="#50747e" stroke-dasharray="4 5"/>
+<rect x="427.5" y="17" width="125" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="490" y="43" fill="#f4fafa" font-size="15" font-weight="600">Movement</text>
+<path d="M635 59V333" stroke="#50747e" stroke-dasharray="4 5"/>
+<rect x="572.5" y="17" width="125" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="635" y="43" fill="#f4fafa" font-size="15" font-weight="600">Animation</text>
+<path d="M785 59V333" stroke="#50747e" stroke-dasharray="4 5"/>
+<rect x="722.5" y="17" width="125" height="42" rx="7" fill="#1b3946" stroke="#52727e"/><text text-anchor="middle" x="785" y="43" fill="#f4fafa" font-size="15" font-weight="600">Director</text>
+<path d="M75 100H208" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m13)"/>
+<text text-anchor="middle" x="142.5" y="90" fill="#d1e4e8" font-size="14" font-weight="600">Hold aim</text>
+<path d="M210 145H348" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m13)"/>
+<text text-anchor="middle" x="280" y="135" fill="#d1e4e8" font-size="14" font-weight="600">Request aim</text>
+<path d="M350 224H488" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m13)"/>
+<text text-anchor="middle" x="420" y="214" fill="#d1e4e8" font-size="14" font-weight="600">Cap gait · strafe</text>
+<path d="M350 272H633" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m13)"/>
+<text text-anchor="middle" x="492.5" y="262" fill="#d1e4e8" font-size="14" font-weight="600">Raise weapon · apply IK</text>
+<path d="M350 320H783" fill="none" stroke="#91b7c3" stroke-width="1.7"  marker-end="url(#m13)"/>
+<text text-anchor="middle" x="567.5" y="310" fill="#d1e4e8" font-size="14" font-weight="600">Request shoulder framing</text>
+<rect x="288" y="153" width="124" height="42" rx="7" fill="#16483f" stroke="#65cbb4"/><text text-anchor="middle" x="350" y="179" fill="#a1f3db" font-size="15" font-weight="600">Check rules</text>
+</svg>
+</div>
+<div class="legend">After validation, movement decelerates and rotates, animation raises the weapon, and the director blends toward the shoulder. Each system owns its transition.</div>
+</figure>
+<div class="table scroll"><table><thead><tr><th>Property</th><th>Before aiming</th><th>During aiming</th></tr>
+</thead><tbody><tr><td>Maximum speed</td><td>6.5 m/s</td><td>2.5 m/s</td></tr>
+<tr><td>Rotation</td><td>Movement-facing</td><td>Aim-facing</td></tr>
+<tr><td>Movement</td><td>Free locomotion</td><td>Strafing</td></tr>
+<tr><td>Camera distance</td><td>4.2 m</td><td>1.8 m</td></tr>
+<tr><td>Vertical FOV</td><td>70°</td><td>42°</td></tr>
+<tr><td>Animation</td><td>Sprint</td><td>Weapon-ready</td></tr>
+<tr><td>Weapon IK</td><td>Disabled</td><td>Enabled</td></tr>
+<tr><td>Crosshair</td><td>Hidden</td><td>Visible</td></tr>
+</tbody></table>
+</div>
+<div class="note"><span class="cap">Design note</span>The preview assumes the player keeps holding sprint and no higher-priority action intervenes. On release, remove the aim restrictions and camera request, then reevaluate the current situation. A retained enemy may have disappeared.</div>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-debug" tabindex="0" id="debug"><div class="index">12 / 16 &nbsp; · &nbsp; Integration</div>
+<h1>Explain the current frame</h1><p class="lead">A useful overlay tells the team why a camera moved or why a character stopped. Show decisions alongside their inputs and the physical result.</p>
+<figure><figcaption>Runtime overlay · example capture<span>Fig. 14</span></figcaption><div class="scroll"><svg role="img" aria-label="Runtime overlay · example capture. Grounded, standing, jogging, strafing and aiming. Desired speed 2.50 meters per second, actual 2.34. Ground angle 12.4 degrees, root motion disabled. Aiming priority 40, transition from combat 78 percent complete. Collision shortens the camera from 1.8 to 1.35 meters. Recoil and shake enabled." viewBox="0 0 860 312"><defs><marker id="m14" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/>
+</marker></defs>
+<g transform="translate(38 35)" font-family="Consolas, monospace" font-size="16"><text fill="#89e2cc" font-weight="bold">CHARACTER</text>
+<text y="35" fill="#c5dce3">Locomotion</text>
+<text x="360" text-anchor="end" y="35" fill="white">Grounded</text>
+<text y="61" fill="#c5dce3">Stance</text>
+<text x="360" text-anchor="end" y="61" fill="white">Standing</text>
+<text y="87" fill="#c5dce3">Gait</text>
+<text x="360" text-anchor="end" y="87" fill="white">Jog</text>
+<text y="113" fill="#c5dce3">Strategy</text>
+<text x="360" text-anchor="end" y="113" fill="white">Strafe</text>
+<text y="139" fill="#c5dce3">Action</text>
+<text x="360" text-anchor="end" y="139" fill="white">Aiming</text>
+<text y="165" fill="#c5dce3">Desired speed</text>
+<text x="360" text-anchor="end" y="165" fill="white">2.50 m/s</text>
+<text y="191" fill="#c5dce3">Actual speed</text>
+<text x="360" text-anchor="end" y="191" fill="#ffba8b">2.34 m/s</text>
+<text y="217" fill="#c5dce3">Ground angle</text>
+<text x="360" text-anchor="end" y="217" fill="white">12.4°</text>
+<text y="243" fill="#c5dce3">Root motion</text>
+<text x="360" text-anchor="end" y="243" fill="white">Disabled</text>
+</g><g transform="translate(458 35)" font-family="Consolas, monospace" font-size="16"><text fill="#89e2cc" font-weight="bold">CAMERA</text>
+<text y="35" fill="#c5dce3">Active rig</text>
+<text x="360" text-anchor="end" y="35" fill="white">Aiming</text>
+<text y="61" fill="#c5dce3">Priority</text>
+<text x="360" text-anchor="end" y="61" fill="white">40</text>
+<text y="87" fill="#c5dce3">Previous rig</text>
+<text x="360" text-anchor="end" y="87" fill="white">Combat</text>
+<text y="113" fill="#c5dce3">Blend progress</text>
+<text x="360" text-anchor="end" y="113" fill="white">78%</text>
+<text y="139" fill="#c5dce3">Desired distance</text>
+<text x="360" text-anchor="end" y="139" fill="white">1.80 m</text>
+<text y="165" fill="#c5dce3">Actual distance</text>
+<text x="360" text-anchor="end" y="165" fill="#ffba8b">1.35 m</text>
+<text y="191" fill="#c5dce3">Collision</text>
+<text x="360" text-anchor="end" y="191" fill="white">True</text>
+<text y="217" fill="#c5dce3">Modifiers</text>
+<text x="360" text-anchor="end" y="217" fill="white">Recoil, shake</text>
+</g></svg>
+</div>
+<div class="legend">The rig requested 1.80 m. Collision shortened it by 0.45 m. Inspect the swept volume before changing the aim profile.</div>
+</figure>
+<h2>What to draw in the scene</h2>
+<div class="table scroll"><table><thead><tr><th>Question</th><th>Debug view</th></tr>
+</thead><tbody><tr><td>Why did we turn?</td><td>Predicted trajectory, facing, desired velocity and actual velocity.</td></tr>
+<tr><td>Why did we stop?</td><td>Ground normals, contact points, step probes and collision sweeps.</td></tr>
+<tr><td>Why did the camera move?</td><td>Target points, occluders, intended pose and camera collision volumes.</td></tr>
+<tr><td>Why did the animation switch?</td><td>Selected clip and frame, competing pose scores and transition cost.</td></tr>
+<tr><td>Why did sprint end?</td><td>State history, action restrictions, request owners and timestamps.</td></tr>
+<tr><td>Why is this rig active?</td><td>Valid and invalid camera requests, priorities, winning owner and blend weights.</td></tr>
+</tbody></table>
+</div>
+<p>Keep a short history so a developer can freeze a bad frame and step backward to the request that caused it. Naughty Dog’s presentation archive includes debugging tools alongside the animation talks. <a href="https://www.naughtydog.com/blog/naughty_dog_at_gdc_2021" target="_blank" rel="noopener">Naughty Dog at GDC 2021 ↗</a></p>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-unity" tabindex="0" id="unity"><div class="index">13 / 16 &nbsp; · &nbsp; Production</div>
+<h1>Unity implementation plan</h1><p class="lead">Prove the motor, stable view heading and director together in a small test level. Add combat, traversal and cinematic handoffs in stages.</p>
+<p>In phase 1, configure <a href="#vcontainer">VContainer</a> with game, scene and player scopes. Split off a character scope when the player can change bodies.</p>
+<div class="table scroll"><table><thead><tr><th>Phase</th><th>Camera deliverable</th><th>Movement deliverable</th></tr>
+</thead><tbody><tr><td>1 · Foundation</td><td>Orbit, follow, stable view context</td><td>Input, motor and grounding</td></tr>
+<tr><td>2 · Basic gameplay</td><td>Exploration framing and collision</td><td>Walk, jog, sprint and rotation</td></tr>
+<tr><td>3 · Architecture</td><td>Director, request handles and blending</td><td>Hierarchical states, strategies and restrictions</td></tr>
+<tr><td>4 · Combat</td><td>Aim, lock-on and shoulder swap</td><td>Strafe, dodge and combat rotation</td></tr>
+<tr><td>5 · Animation</td><td>Movement-based framing</td><td>Root motion, IK and trajectory prediction</td></tr>
+<tr><td>6 · Traversal</td><td>Contextual rigs</td><td>Vaulting, climbing and motion warping</td></tr>
+<tr><td>7 · Cinematics</td><td>Scripted shots and seamless handoffs</td><td>Authored interactions</td></tr>
+<tr><td>8 · Polish</td><td>Impulses, accessibility and dynamic framing</td><td>Advanced locomotion and optional motion matching</td></tr>
+</tbody></table>
+</div>
+<h2>Proposed Unity tools</h2>
+<div class="table scroll"><table><thead><tr><th>Responsibility</th><th>Starting choice</th></tr>
+</thead><tbody><tr><td>Dependency injection</td><td>VContainer 1.20.0 for construction, lifetime management and PlayerLoop entry points</td></tr>
+<tr><td>Input</td><td>Unity Input System</td></tr>
+<tr><td>Camera</td><td>Cinemachine with a custom director for gameplay requests</td></tr>
+<tr><td>Camera configuration</td><td>ScriptableObject profiles</td></tr>
+<tr><td>Movement</td><td>Custom motor over collision queries or a CharacterController</td></tr>
+<tr><td>Gameplay states</td><td>C# hierarchical state machine</td></tr>
+<tr><td>Animation</td><td>Animator, Playables and Animation Rigging</td></tr>
+<tr><td>Gameplay configuration</td><td>ScriptableObjects with per-character runtime state</td></tr>
+<tr><td>Cinematics</td><td>Timeline and Cinemachine</td></tr>
+<tr><td>Visualization</td><td>Gizmos, custom inspectors and runtime overlays</td></tr>
+<tr><td>Tests</td><td>Edit Mode for rules and Play Mode for physical interactions</td></tr>
+</tbody></table>
+</div>
+<div class="note"><span class="cap">First integration test</span>Start with a flat area, stairs, a slope, a narrow doorway and a dummy target. Sprint into aim against a wall, destroy the target during a camera blend, and verify that releasing aim restores the correct surviving request.</div>
+</article>
+
+<article role="tabpanel" aria-labelledby="tab-vcontainer" tabindex="0" id="vcontainer"><div class="index">14 / 16 &nbsp; · &nbsp; Production</div>
+<h1>VContainer architecture</h1>
+<p class="lead">When a character respawns, keep the player’s input and camera. Replace the motor, sensors and animation state. VContainer gives us a place to declare who owns each instance.</p>
+<p><strong>Project dependency</strong> &nbsp; <code>jp.hadashikick.vcontainer</code> · <a href="https://github.com/hadashiA/VContainer/releases/tag/1.20.0" target="_blank" rel="noopener">1.20.0 ↗</a>. The scopes, gameplay classes and scenes below are a proposed design. Installing the package alone leaves existing scene behavior unchanged.</p>
+<figure id="scope-demo">
+<figcaption>Scope lifetime simulator<span>Fig. 15</span></figcaption>
+<div class="controls" role="group" aria-label="Compare scope lifetimes">
+<button aria-pressed="true">Start game</button><button aria-pressed="false">Respawn character</button><button aria-pressed="false">Reload scene</button>
+</div>
+<div class="scope-tree">
+<div style="--level:0"><strong>Game</strong><span>Settings, saves, audio, scene loader</span><b>Created</b></div>
+<div style="--level:1"><strong>Scene</strong><span>World, spawns, encounters, cinematics</span><b>Created</b></div>
+<div style="--level:2"><strong>Player</strong><span>Input, stable heading, targeting, camera director</span><b>Created</b></div>
+<div style="--level:3"><strong>Character</strong><span>Motor, sensors, locomotion, animation, combat</span><b>Created</b></div>
+</div>
+<div class="legend" aria-live="polite">Start with one persistent game root. This example creates a player below the scene and a character below the player.</div>
+</figure>
+<p>Begin with game, scene and player scopes. Keep the character registrations on the player until respawning, possession or mounts need a separate lifetime. The simulator shows the split version. Here a scene reload also replaces the player. For a player who travels between levels, put the player under the game root and rebind scene references on each load.</p>
+<h2>Choose the owner before the lifetime</h2>
+<div class="table scroll"><table><thead><tr><th>Registration</th><th>Identity</th><th>Example</th></tr>
+</thead><tbody><tr><td>Lifetime.Singleton</td><td>One instance shared below the scope that registered it.</td><td>Register save data at the game root and a camera director at each player root. Two players get two directors.</td></tr>
+<tr><td>Lifetime.Scoped</td><td>One instance per resolving scope, including child scopes.</td><td>Give each character its own movement state. A child can obtain a separate instance even if its parent registered the type.</td></tr>
+<tr><td>Lifetime.Transient</td><td>Each resolution can construct another instance.</td><td>Use for independent, short-lived helpers when constructing them directly would obscure their dependencies.</td></tr>
+<tr><td>RegisterComponent</td><td>Use a specific scene or prefab MonoBehaviour.</td><td>Supply the player’s camera output or a character’s physics adapter from serialized references.</td></tr>
+<tr><td>RegisterInstance</td><td>Supply an existing object managed elsewhere.</td><td>Share a camera profile asset. Store current zoom and blend time on the active rig.</td></tr></tbody></table></div>
+<div class="note"><span class="cap">The composition root</span>Put the code that chooses concrete implementations in <code>Assets/Script/Composition/</code>. A parent supplies dependencies to its children. A child publishes results through a parent-owned interface when the parent needs to observe it. A camera that survives a respawn must release references to the previous body.</div>
+<details><summary><span class="cap">Layout</span>Where the dependencies belong</summary>
+<pre><code>Assets/
+  Script/
+    Composition/   GameLifetimeScope, SceneLifetimeScope,
+                   PlayerLifetimeScope, CharacterLifetimeScope (optional)
+    Gameplay/      PlayerGameplayLoop, CharacterPhysicsLoop,
+                   PlayerCameraLoop
+    Camera/        CinemachineCameraOutput, game-specific shots
+    Player/        PlayerInputReader, action and targeting rules
+  Zelda'sBook/Script/
+    Camera/        Reusable blending, rig and framing logic
+    Movement/      Motor and collision solvers
+    StateMachine/  Reusable state transitions</code></pre>
+<div class="row codebar"><span>Proposed file layout</span><button class="copy">Copy</button></div></details>
+<h2>Wire the camera and movement systems</h2>
+<p>Inject dependencies once at construction. Keep the reusable logic independent of the container. Pass input, motion and camera poses as ordinary values each tick.</p>
+<figure><figcaption>Constructor dependencies and runtime data<span>Fig. 16</span></figcaption>
+<div class="scroll"><svg role="img" aria-label="Player scope provides the director and camera dependencies. Character scope provides locomotion and motor dependencies. A shared player-owned view provides heading to the character, which sends resolved movement back for camera framing." viewBox="0 0 860 336">
+<defs><marker id="scope-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#91b7c3"/></marker></defs>
+<g stroke="#52727e" fill="#1b3946">
+<rect x="26" y="22" width="302" height="111" rx="8"/><rect x="26" y="204" width="302" height="111" rx="8"/>
+<rect x="490" y="22" width="344" height="111" rx="8"/><rect x="490" y="204" width="344" height="111" rx="8"/>
+</g>
+<g fill="#e9f8fc" text-anchor="middle" font-size="16">
+<text x="177" y="54" fill="#83e1cb" font-weight="bold">Player scope</text>
+<text x="177" y="85">Rigs · Blender · Collision</text><text x="177" y="109">Effects · Camera output</text>
+<text x="177" y="236" fill="#83e1cb" font-weight="bold">Character scope</text>
+<text x="177" y="267">Sensors · Movement strategies</text><text x="177" y="291">State machine · Motor</text>
+<text x="662" y="54" fill="#ffbf90" font-weight="bold">Camera director</text>
+<text x="662" y="85">Select a shot and apply constraints.</text><text x="662" y="109">Send a pose to Cinemachine.</text>
+<text x="662" y="236" fill="#ffbf90" font-weight="bold">Locomotion controller</text>
+<text x="662" y="267">Plan and simulate a step.</text><text x="662" y="291">Publish resolved movement.</text>
+<text x="409" y="68">Inject</text><text x="409" y="250">Inject</text>
+<text x="548" y="174">View heading</text><text x="764" y="174">Motion result</text>
+</g>
+<g stroke="#91b7c3" fill="none" stroke-width="2" marker-end="url(#scope-arrow)">
+<path d="M328 79H487"/><path d="M328 261H487"/>
+<path d="M242 133V168H449V195H513V202" stroke-dasharray="5 5"/>
+<path d="M690 204V135" stroke-dasharray="5 5"/>
+</g></svg></div>
+<div class="legend">Solid arrows show construction. Dashed arrows show values passed during play. A stable view heading comes from the player’s input. Camera shake never feeds back into steering.</div></figure>
+<h3>Player scope · camera</h3>
+<p>Let the <a href="#camera">camera director</a> arbitrate requests. Its registry supplies the rigs, the blender combines poses, and one output adapter hands the result to Cinemachine. Bind the intended player camera explicitly for split-screen safety.</p>
+<details><summary><span class="cap">C#</span>Register a per-player camera and input loop</summary>
+<pre><code><b>using</b> UnityEngine;
+<b>using</b> VContainer;
+<b>using</b> VContainer.Unity;
+
+<b>public</b> <b>sealed</b> <b>class</b> PlayerLifetimeScope : LifetimeScope
+{
+    [SerializeField] CinemachineCameraOutput cameraOutput;
+    [SerializeField] CameraProfile explorationProfile;
+
+    <b>protected</b> <b>override</b> <b>void</b> Configure(IContainerBuilder builder)
+    {
+        builder.RegisterComponent(cameraOutput).As&lt;ICameraOutput&gt;();
+        builder.RegisterInstance(explorationProfile);
+
+        <i>// Shared by this player and its child scopes.</i>
+        builder.Register&lt;PlayerInputReader&gt;(Lifetime.Singleton);
+        builder.Register&lt;GameplayView&gt;(Lifetime.Singleton);
+        builder.Register&lt;PlayerActionController&gt;(Lifetime.Singleton);
+        builder.Register&lt;ExplorationCamera&gt;(Lifetime.Singleton).As&lt;ICameraRig&gt;();
+        builder.Register&lt;LockOnCamera&gt;(Lifetime.Singleton).As&lt;ICameraRig&gt;();
+        builder.Register&lt;CameraRigRegistry&gt;(Lifetime.Singleton);
+        builder.Register&lt;CameraBlender&gt;(Lifetime.Singleton);
+        builder.Register&lt;CameraCollisionSolver&gt;(Lifetime.Singleton);
+        builder.Register&lt;CameraModifierPipeline&gt;(Lifetime.Singleton);
+        builder.Register&lt;CameraDirector&gt;(Lifetime.Singleton);
+        builder.RegisterEntryPoint&lt;PlayerGameplayLoop&gt;();
+    }
+}</code></pre>
+<div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div></details>
+<details><summary><span class="cap">C#</span>Inject the director without a container dependency</summary>
+<pre><code><b>public</b> <b>sealed</b> <b>class</b> CameraDirector
+{
+    <b>readonly</b> CameraRigRegistry rigs;
+    <b>readonly</b> CameraBlender blender;
+    <b>readonly</b> CameraCollisionSolver collision;
+    <b>readonly</b> CameraModifierPipeline effects;
+    <b>readonly</b> ICameraOutput output;
+
+    <b>public</b> CameraDirector(CameraRigRegistry rigs,
+        CameraBlender blender, CameraCollisionSolver collision,
+        CameraModifierPipeline effects, ICameraOutput output)
+    {
+        this.rigs = rigs;
+        this.blender = blender;
+        this.collision = collision;
+        this.effects = effects;
+        this.output = output;
+    }
+
+    <i>// Evaluation follows the camera pipeline in chapter 3.</i>
+}
+
+<i>// CameraRigRegistry can receive IEnumerable&lt;ICameraRig&gt;.</i>
+<i>// The director still chooses the active rig at runtime.</i></code></pre>
+<div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div></details>
+<h3>Character scope · movement</h3>
+<p>Create a separate <a href="#motor">motor</a> for each body. Inject the sensors, state machine and motor into the controller. The state machine selects a strategy, while the motor remains responsible for collision resolution.</p>
+<details><summary><span class="cap">C#</span>Register the character and simulate a step</summary>
+<pre><code><b>public</b> <b>sealed</b> <b>class</b> CharacterLifetimeScope : LifetimeScope
+{
+    [SerializeField] UnityGroundProbe groundProbe;
+
+    <b>protected</b> <b>override</b> <b>void</b> Configure(IContainerBuilder builder)
+    {
+        builder.RegisterComponent(groundProbe).As&lt;IGroundProbe&gt;();
+        builder.Register&lt;CharacterSensors&gt;(Lifetime.Scoped);
+        builder.Register&lt;CharacterMotor&gt;(Lifetime.Scoped);
+        builder.Register&lt;LocomotionStateMachine&gt;(Lifetime.Scoped);
+        builder.Register&lt;LocomotionController&gt;(Lifetime.Scoped);
+        <i>// Register the selected movement strategies and solvers here.</i>
+    }
+}
+
+<b>public</b> <b>sealed</b> <b>class</b> LocomotionController
+{
+    <b>readonly</b> CharacterMotor motor;
+    <b>readonly</b> LocomotionStateMachine states;
+    <b>readonly</b> CharacterSensors sensors;
+
+    <b>public</b> LocomotionController(CharacterMotor motor,
+        LocomotionStateMachine states, CharacterSensors sensors)
+    {
+        this.motor = motor;
+        this.states = states;
+        this.sensors = sensors;
+    }
+
+    <b>public</b> MovementResult Simulate(<b>in</b> MovementIntent intent, <b>float</b> dt)
+    {
+        <b>var</b> environment = sensors.Sample();
+        <b>var</b> plan = states.Calculate(intent, environment, dt);
+        <b>return</b> motor.Simulate(plan, dt);
+    }
+}</code></pre>
+<div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div></details>
+<h2>Coordinate the PlayerLoop</h2>
+<p>Use a few entry points to enforce the <a href="#integration">gameplay update order</a>. Give each one responsibility for ordering its own calls. VContainer schedules the entry points and does not infer dependencies between phases.</p>
+<div class="table scroll"><table><thead><tr><th>Entry point</th><th>Responsibility</th></tr>
+</thead><tbody><tr><td>IInitializable / IStartable</td><td>Initialize state and start subscriptions once the required dependencies exist.</td></tr>
+<tr><td>ITickable · player</td><td>Sample input, update the stable heading and buffer actions for the next simulation step.</td></tr>
+<tr><td>IFixedTickable · character</td><td>For a fixed-step motor, consume buffered commands once and publish pose snapshots. A render frame may contain zero or multiple steps.</td></tr>
+<tr><td>ILateTickable · camera</td><td>Read the interpolated pose, evaluate framing and synchronize output with the chosen Cinemachine update mode. Verify actual execution order in Play Mode.</td></tr>
+<tr><td>IDisposable · scope exit</td><td>Release subscriptions and camera requests, clear the old follow target and release owned child scopes.</td></tr></tbody></table></div>
+<details><summary><span class="cap">C#</span>Coordinate the player update</summary>
+<pre><code><b>public</b> <b>sealed</b> <b>class</b> PlayerGameplayLoop : ITickable
+{
+    <b>readonly</b> PlayerInputReader input;
+    <b>readonly</b> GameplayView view;
+    <b>readonly</b> PlayerActionController actions;
+
+    <b>public</b> PlayerGameplayLoop(PlayerInputReader input,
+        GameplayView view, PlayerActionController actions)
+    {
+        this.input = input;
+        this.view = view;
+        this.actions = actions;
+    }
+
+    <b>public</b> <b>void</b> Tick()
+    {
+        <b>var</b> sample = input.Read();
+        view.Update(sample.Look);
+        actions.Process(sample);
+    }
+}
+
+<i>// Register each additional loop in the scope that owns its work.</i>
+<i>// Player scope: builder.RegisterEntryPoint&lt;PlayerCameraLoop&gt;();</i>
+<i>// Character scope: builder.RegisterEntryPoint&lt;CharacterPhysicsLoop&gt;();</i></code></pre>
+<div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div></details>
+<h2>Spawn and retire a character</h2>
+<p>A player-owned factory can create a child scope from a character prefab. Keep the scope reference with its owner. When replacing a body, detach the old camera target, clear requests issued by that body, release the scope and bind the new target. Preserve the same camera director throughout.</p>
+<details><summary><span class="cap">C#</span>Own the spawned prefab scope</summary>
+<pre><code><i>// Called by a player-owned factory in the composition layer.</i>
+<i>// The prefab root carries CharacterLifetimeScope.</i>
+CharacterLifetimeScope activeBody;
+
+<b>void</b> Spawn(LifetimeScope player, CharacterLifetimeScope prefab)
+{
+    Despawn();
+    activeBody = player.CreateChildFromPrefab(prefab);
+    <i>// Bind the new body to the player's follow target.</i>
+}
+
+<b>void</b> Despawn()
+{
+    <b>if</b> (activeBody == null) <b>return</b>;
+    <i>// Detach the target and release body-specific requests first.</i>
+    activeBody.Dispose();
+    activeBody = null;
+}
+
+<i>// Also call Despawn when the player owner is disposed.</i></code></pre>
+<div class="row codebar"><span>Illustrative Unity C# · project types omitted</span><button class="copy">Copy</button></div></details>
+<div class="note"><span class="cap">Unity object ownership</span>Place body-owned GameObjects under the prefab root or destroy them explicitly. Disposing a scope can release managed dependencies while separately registered scene objects remain alive. Return short-lived bullets and shake instances to their pools when appropriate.</div>
+<h2>Tests that catch incorrect wiring</h2>
+<div class="table scroll"><table><thead><tr><th>Test</th><th>What to verify</th></tr>
+</thead><tbody><tr><td>Edit Mode · collision</td><td>Construct the motor with a fake ground probe and test a blocked step. No container or scene is required for the pure calculation.</td></tr>
+<tr><td>Play Mode · two players</td><td>Resolve the director from each player scope. The instances must differ. Within one player, a character child must see its parent’s director.</td></tr>
+<tr><td>Play Mode · respawn during aim</td><td>The old target and subscriptions disappear. The director survives, the motor changes and one input triggers one action.</td></tr>
+<tr><td>Play Mode · scene reload</td><td>The scene-owned player is replaced. The game settings retain identity. Old camera callbacks never fire.</td></tr></tbody></table></div>
+<p>Keep <code>Resolve()</code> calls at construction and diagnostic points. Inject a narrow interface when the implementation changes, such as a physics probe or camera output. Use direct calls for ordered work and notifications for optional reactions. A motor can publish motion without taking a dependency on the director.</p>
+<p>See the <a href="#sources">VContainer references</a> for registration, entry points, child scopes and factory ownership.</p>
+</article>
+<article role="tabpanel" aria-labelledby="tab-sources" tabindex="0" id="sources"><div class="index">15 / 16 &nbsp; · &nbsp; Production</div>
+<h1>Reference material</h1><p class="lead">The studio talks describe specific production decisions. The engine manuals explain techniques we can adapt. The guide itself works offline. Opening the original sources requires an internet connection.</p>
+<h2>Studio presentations</h2>
+<div class="source"><span class="cap">01 &nbsp; / &nbsp; Sony Santa Monica · GDC 2011 · PDF</span><strong><a href="https://media.gdcvault.com/gdc2011/slides/Phil_Wilkins_IteratingDynamicCamera.pdf" target="_blank" rel="noopener">Iterating on a Dynamic Camera System ↗</a></strong><p>Phil Wilkins explains camera selection, priorities, blending, dynamics and targeting in the original God of War trilogy.</p>
+</div>
+<div class="source"><span class="cap">02 &nbsp; / &nbsp; Santa Monica Studio · GDC 2023 · PDF</span><strong><a href="https://media.gdcvault.com/gdc2023/Slides/Breaking%2BBarriers%2BCombat_Oliver_Adam.pdf" target="_blank" rel="noopener">Breaking Barriers in Combat ↗</a></strong><p>Study optional lock-on, retained targets, recentering and accessibility in God of War Ragnarök.</p>
+</div>
+<div class="source"><span class="cap">03 &nbsp; / &nbsp; Sony Santa Monica Studio · GDC Vault</span><strong><a href="https://www.gdcvault.com/play/1025986" target="_blank" rel="noopener">The Cinematography of God of War ↗</a></strong><p>Follow the creative decisions behind continuous shots and the transition between gameplay and cinematics.</p>
+</div>
+<div class="source"><span class="cap">04 &nbsp; / &nbsp; Naughty Dog · GDC 2021 · Talk</span><strong><a href="https://gdcvault.com/play/1027118/Motion-Matching-in-The-Last" target="_blank" rel="noopener">Motion Matching in The Last of Us Part II ↗</a></strong><p>Michal Mach and Maksym Zhuravlov describe the production challenges of adopting motion matching.</p>
+</div>
+<div class="source"><span class="cap">05 &nbsp; / &nbsp; Naughty Dog · Studio archive</span><strong><a href="https://www.naughtydog.com/blog/naughty_dog_at_gdc_2021" target="_blank" rel="noopener">Naughty Dog at GDC 2021 ↗</a></strong><p>Find the motion matching presentation, debugging tools and player–NPC interaction talks. Some downloads are large.</p>
+</div>
+<div class="source"><span class="cap">06 &nbsp; / &nbsp; Rockstar Games · GDC 2021 · PDF</span><strong><a href="https://media.gdcvault.com/GDC%2B2021/making_horses_gdc2021.pdf" target="_blank" rel="noopener">Making the Believable Horses of Red Dead Redemption II ↗</a></strong><p>Study terrain response, variation in gait and independent interpolation of rider animation.</p>
+</div>
+<h2>Engine documentation</h2>
+<div class="source"><span class="cap">07 &nbsp; / &nbsp; Epic Games · Unreal Engine</span><strong><a href="https://dev.epicgames.com/documentation/unreal-engine/gameplay-camera-system-overview?lang=en-US" target="_blank" rel="noopener">Gameplay Camera System Overview ↗</a></strong><p>Compare modular camera rigs, camera directors, reusable assets and transition logic. Epic labels this feature experimental.</p>
+</div>
+<div class="source"><span class="cap">08 &nbsp; / &nbsp; Epic Games · Unreal Engine</span><strong><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/motion-matching-in-unreal-engine" target="_blank" rel="noopener">Motion Matching ↗</a></strong><p>Explore pose search, trajectory channels, query weights and motion databases.</p>
+</div>
+<div class="source"><span class="cap">09 &nbsp; / &nbsp; Epic Games · Unreal Engine</span><strong><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/locomotion-in-unreal-engine" target="_blank" rel="noopener">Locomotion ↗</a></strong><p>Compare root motion, pose warping and target-based motion warping.</p>
+</div>
+<div class="source"><span class="cap">10 &nbsp; / &nbsp; Unity · Cinemachine 3.1</span><strong><a href="https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachineThirdPersonFollow.html" target="_blank" rel="noopener">Third Person Follow ↗</a></strong><p>See how the origin, shoulder and hand pivots control over-the-shoulder framing and obstacle response.</p>
+</div>
+<h2>VContainer documentation</h2>
+<div class="source"><span class="cap">11 &nbsp; / &nbsp; VContainer · GitHub</span><strong><a href="https://github.com/hadashiA/VContainer/releases/tag/1.20.0" target="_blank" rel="noopener">VContainer 1.20.0 ↗</a></strong><p>Release notes for the version pinned by this project.</p></div>
+<div class="source"><span class="cap">12 &nbsp; / &nbsp; VContainer · Manual</span><strong><a href="https://vcontainer.hadashikick.jp/scoping/lifetime-overview" target="_blank" rel="noopener">Lifetime overview ↗</a></strong><p>Check resolution across nested scopes, disposal and Unity object ownership.</p></div>
+<div class="source"><span class="cap">13 &nbsp; / &nbsp; VContainer · Manual</span><strong><a href="https://vcontainer.hadashikick.jp/registering/register-monobehaviour" target="_blank" rel="noopener">Register MonoBehaviour ↗</a></strong><p>Connect an existing scene object or a prefab to the composition root.</p></div>
+<div class="source"><span class="cap">14 &nbsp; / &nbsp; VContainer · Manual</span><strong><a href="https://vcontainer.hadashikick.jp/integrations/entrypoint" target="_blank" rel="noopener">Plain C# entry points ↗</a></strong><p>Compare initialization, fixed-step, frame and late-frame callbacks.</p></div>
+<div class="source"><span class="cap">15 &nbsp; / &nbsp; VContainer · Manual</span><strong><a href="https://vcontainer.hadashikick.jp/scoping/generate-child-with-code-first" target="_blank" rel="noopener">Create child scopes ↗</a></strong><p>Create and release a scope from a prefab.</p></div>
+<div class="source"><span class="cap">16 &nbsp; / &nbsp; VContainer · Manual</span><strong><a href="https://vcontainer.hadashikick.jp/registering/register-factory" target="_blank" rel="noopener">Register factories ↗</a></strong><p>Choose how spawned objects receive dependencies and who releases them.</p></div>
+</article>
+<article role="tabpanel" aria-labelledby="tab-summary" tabindex="0" id="summary"><div class="index">16 / 16 &nbsp; · &nbsp; Production</div>
+<h1>Five rules for the team</h1><p class="lead">The first playable test should let a character run, aim, collide with a wall and return to exploration without losing control of the view.</p>
+<div class="grid"><div class="box"><h3>Camera system</h3><ol><li>Gather and prioritize valid requests.</li><li>Evaluate the selected rigs with shared profiles.</li><li>Blend their poses and frame the subject.</li><li>Apply collision handling and modifiers.</li><li>Publish one safe final camera pose.</li></ol>
+</div>
+<div class="box"><h3>Movement system</h3><ol><li>Read intent and resolve independent character states.</li><li>Select a movement strategy.</li><li>Build a plan and predict a trajectory.</li><li>Combine authorized animation and gameplay motion.</li><li>Resolve collisions and publish the result.</li></ol>
+</div>
+</div>
+<h2>Architecture checklist</h2>
+<ol><li><b>Assign one writer to each final transform.</b> Route every physical movement request through the motor and every shot through the camera system.</li><li><b>Separate intention from displacement.</b> A blocked character can still be receiving full forward input.</li><li><b>Separate gameplay rules from animation choices.</b> A new pivot clip should not require a new gameplay state.</li><li><b>Expose tuning as data.</b> Keep mutable state on the active character or camera.</li><li><b>Make complex decisions observable.</b> Capture the inputs, rejected options, winning request and resulting pose.</li></ol>
+<div class="note"><span class="cap">Where to start</span>Build the character motor, gameplay view orientation and camera director first. Verify them together before investing in a large animation database.</div>
+<p>Review <a href="#vcontainer">which systems survive a respawn</a>. Revisit the <a href="#camera">camera director simulator</a>, the <a href="#motor">blocked movement example</a> or the <a href="#aim">aiming sequence</a>.</p>
+</article>
+<footer><a id="prev"></a><small id="count"></small><a id="next"></a></footer>
+</main>
+<script>
+const $ = selector => document.querySelector(selector);
+const all = selector => [...document.querySelectorAll(selector)];
+const chapters = all('article'), tabs = all('[role=tab]'), mobile = $('#mobile');
+tabs.forEach((tab,i)=>{
+    mobile.add(new Option(String(i+1).padStart(2,'0')+'   '+tab.textContent.slice(2),tab.hash));
+    tab.addEventListener('keydown',e=>{
+        const move = {ArrowUp:i-1, ArrowDown:i+1, Home:0, End:tabs.length-1, ' ':i};
+        if(!(e.key in move)) return;
+        e.preventDefault();
+        const target = tabs[(move[e.key]+tabs.length)%tabs.length];
+        target.focus();
+        target.click();
+    });
+});
+mobile.onchange = ()=>location.hash=mobile.value;
+function showChapter(){
+    const i = Math.max(0,tabs.findIndex(tab=>tab.hash===location.hash));
+    tabs.forEach((tab,j)=>{
+        chapters[j].hidden=i!==j;
+        tab.setAttribute('aria-selected',i===j);
+        tab.tabIndex=i===j?0:-1;
+    });
+    document.title = chapters[i].querySelector('h1').textContent+' · Camera & Movement';
+    mobile.value=tabs[i].hash;
+    for(const [id,j] of [['prev',i-1],['next',i+1]]){
+        const link=$('#'+id);
+        link.hidden=!tabs[j];
+        if(tabs[j]){
+            link.href=tabs[j].hash;
+            link.textContent=(j<i?'← ':'')+tabs[j].textContent.slice(2)+(j>i?' →':'');
+        }
+    }
+    $('#count').textContent='Chapter '+(i+1)+' / '+tabs.length;
+    tabs[i].scrollIntoView({block:'nearest'});
+    window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',showChapter);
+showChapter();
+const snippets=all('details');
+function syncExpand(){
+    $('#expand').textContent=snippets.every(d=>d.open)?'Hide all code':'Show all code';
+}
+snippets.forEach(d=>d.ontoggle=syncExpand);
+$('#expand').onclick=()=>{
+    const next=!snippets.every(d=>d.open);
+    snippets.forEach(d=>d.open=next);
+    syncExpand();
+};
+all('.copy').forEach(b=>b.onclick=async()=>{
+    const code=b.closest('details').querySelector('code');
+    try{
+        await navigator.clipboard.writeText(code.textContent);
+        b.textContent='Copied';
+    }catch{
+        const range=document.createRange();
+        range.selectNodeContents(code);
+        const selection=window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        b.textContent='Selected · Ctrl+C';
+    }
+    setTimeout(()=>b.textContent='Copy',2200);
+});
+$('#print').onclick=()=>window.print();
+let openBeforePrint;
+window.onbeforeprint=()=>{
+    openBeforePrint=snippets.map(s=>s.open);
+    snippets.forEach(s=>s.open=true);
+};
+window.onafterprint=()=>snippets.forEach((s,i)=>s.open=openBeforePrint[i]);
+
+const modes=[['Exploration',0],['Sprint',10],['Combat',20],['Lock-on',30],['Aiming',40],['Traversal',50],['Execution',80],['Cinematic',100]];
+function updateRequests(){
+    const active=all('#requests button').filter(b=>b.getAttribute('aria-pressed')==='true');
+    const winner=active.reduce((a,b)=>Number(a.value)>=Number(b.value)?a:b);
+    $('#winner').textContent=winner.textContent;
+}
+modes.forEach(([name,priority],i)=>{
+    const b=document.createElement('button');
+    b.textContent=name+' · '+priority;
+    b.value=priority;
+    b.disabled=name==='Exploration';
+    b.onclick=()=>{
+        b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+        updateRequests();
+    };
+    $('#requests').append(b);
+});
+$('#reset').onclick=()=>{
+    const defaults=['Exploration','Combat','Lock-on','Aiming'];
+    all('#requests button').forEach((b,i)=>b.setAttribute('aria-pressed',defaults.includes(modes[i][0])));
+    updateRequests();
+};
+$('#reset').click();
+
+function updateSpeed(){
+    const requested=Number($('#speed').value);
+    const blocked=$('#wall').checked&&requested>0;
+    [requested,blocked?0:requested].forEach((v,i)=>{
+        $('#bar'+i).style.width=(v/7*100)+'%';
+        $('#speed'+i).textContent=v.toFixed(1)+' m/s';
+    });
+    $('#blocked').textContent=blocked?'The wall cancels forward travel. Suppress footsteps.':requested?'Clear path. Forward motion matches the request.':'No forward motion requested.';
+}
+$('#wall').onchange=$('#speed').oninput=updateSpeed;
+updateSpeed();
+
+const aimButtons=all('#aimButtons button');
+aimButtons.forEach((b,i)=>b.onclick=()=>{
+    aimButtons.forEach((a,j)=>a.setAttribute('aria-pressed',i===j));
+    $('#aimResult').textContent=[
+        'Sprint · 6.5 m/s · 4.2 m distance · 70° FOV. Face the direction of travel.',
+        'Aim · 2.5 m/s · 1.8 m distance · 42° FOV. Strafe, raise the weapon and show the crosshair.',
+        'Release · The sprint request remains valid. Return to 6.5 m/s, 4.2 m distance and 70° FOV.'
+    ][i];
+});
+aimButtons[1].click();
+
+const scopeActions=all('#scope-demo button');
+const scopeCaption=$('#scope-demo .legend');
+const scopeExamples=[
+    {replaceFrom:4,description:scopeCaption.textContent},
+    {replaceFrom:3,description:'Only the character changes. Rebind the player’s existing camera to the new body and discard the old motor’s velocity.'},
+    {replaceFrom:1,description:'The game root survives. This scene owns the player, so reloading also replaces input, camera and character instances.'}
+];
+scopeActions.forEach((button,index)=>{
+    button.onclick=()=>{
+        const example=scopeExamples[index];
+        scopeActions.forEach(b=>b.setAttribute('aria-pressed',b===button));
+        all('.scope-tree>div').forEach((row,level)=>{
+            const replace=level>=example.replaceFrom;
+            row.classList.toggle('replace',replace);
+            row.querySelector('b').textContent=index===0?'Created':replace?'Rebuilt':'Kept';
+        });
+        scopeCaption.textContent=example.description;
+    };
+});
+</script></body></html>
